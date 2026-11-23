@@ -131,6 +131,18 @@ Then `/agent changelog` runs your next turns as it, and `/agent default` switche
 
 When you approve a spawn, you are asked which of the child's approval-gated tools it may use without asking again, one at a time, all unticked by default.
 
+### Background subagents
+
+By default the parent waits for the child's answer. The model can instead pass `background: true`, and then:
+
+- **The spawn returns at once** with a session id (`a1`, `a2`, ...), and the parent carries on working.
+- **The child's answer wakes the parent** when it arrives, as a finished background command does. Only the answer crosses over; the child's own steps stay in its thread.
+- **It counts as a session.** Background shells and subagents share one limit of four at a time and a one-hour cap each, and the model can check on one or stop it with `shell_sessions`, `shell_output` and `shell_kill`. **Ctrl+B** or `/kill` stops one from the TUI.
+- **Escape leaves it running,** as it does a background command. A stop is a request: a child in the middle of a model call stops when that call returns, and its session is reported stopped after ten seconds either way.
+- **It still asks you its own questions,** naming the agent that asks, while you type or the parent works.
+
+A research pass can never spawn in the background. Several ordinary spawns from one response still run together, up to three at once.
+
 ## Skill fields
 
 | Field | Type | Default | Meaning |
@@ -198,4 +210,4 @@ The shipped files follow a few habits worth copying:
 5. Did you relaunch after editing it?
 6. What does the log say? Every skipped file is logged with the reason.
 
-*Checked against release 0.3.12 (commit `f33ef8a`). The README's [Agents and skills](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#agents-and-skills) section is the reference.*
+*Checked against release 0.3.27 (commit `e642b22`). The README's [Agents and skills](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#agents-and-skills) section is the reference.*

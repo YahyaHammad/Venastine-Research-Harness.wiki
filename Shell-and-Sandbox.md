@@ -11,16 +11,15 @@ tool_permissions:
   shell: true
 ```
 
-That gives the model `shell`, which runs one command and returns its output. Five more tools let it keep a command running; turn on the ones you want beside it:
+That gives the model `shell`, which runs one command and returns its output. Four more tools let it keep a command running; turn on the ones you want beside it:
 
 | Tool | What it adds |
 |---|---|
 | `shell_background` | Start a long command (a test suite, a build, a server) and be woken when it finishes |
 | `shell_monitor` | The same, and be woken each time a line of output matches a pattern |
 | `shell_interactive` and `shell_input` | Open a shell in the container and type into it, for a REPL or a database client |
-| `shell_sessions`, `shell_output`, `shell_kill` | List, read and stop this conversation's sessions |
 
-The change applies at the next launch.
+`shell_sessions`, `shell_output` and `shell_kill`, which list, read and stop this conversation's sessions, are already on. The change applies at the next launch.
 
 **Install Docker or Podman as well.** Commands that may run code go to a container, and without a container runtime they are refused, with a message saying how to fix it. Only read-only commands run without one, on your machine.
 
@@ -32,6 +31,7 @@ The change applies at the next launch.
 |---|---|
 | `always` | Every command asks, whatever it does |
 | `tiered` | **Shipped.** Only a read-only command whose arguments all stay in the workspace runs without asking. Anything that could run code asks, even inside the container |
+| `classified` | `tiered`, plus a decision model you configure, asked about a single command that would run in the container and that `tiered` would ask about. It runs unasked only if the model's verdict passes your four thresholds. See [below](#a-decision-model-classified). Shown on the startup banner and the TUI's badge |
 | `contained` | Anything the container confines runs without asking unless it needs the network, code included. Reads outside the workspace and network commands still ask. Shown on the startup banner and the TUI's badge |
 | `never` | Nothing ever asks |
 
@@ -40,6 +40,31 @@ The change applies at the next launch.
 `shell_approval_mode` is **refused in a project's `.venastine/settings.json`**, by name: a project's settings outrank your own, and a cloned repository must not be able to set this. An agent can still *add* approval to commands the mode would run unasked, but it can never wave one past the mode. An unknown mode stops the harness at startup rather than guessing, because one guess asks about everything and the other about nothing.
 
 These settings are read once, at startup. If any is set weaker than the shipped default, the harness says so at launch, in the log, and as a badge in the TUI for the whole session.
+
+### A decision model: `classified`
+
+**`classified` widens what runs without asking you, and that is its purpose.** It is opt-in and ships unconfigured: with no model named, every command asks exactly as under `tiered`. You configure it with the `shell_classifier_*` keys in `config.yaml`:
+
+| Key | What it sets |
+|---|---|
+| `shell_classifier_style` | `systemone` for a decision model (TypeSafe's Jev at `https://api.typesafe.ai/v1`, or one under Ollama 0.35 or later at `http://localhost:11434/v1`), or `openai_json` for any OpenAI-compatible model asked for a strict JSON answer |
+| `shell_classifier_url`, `shell_classifier_model` | Where to ask, ending at `/v1`, and which model. Name a version rather than an alias that moves, once you have tuned the thresholds against it |
+| `shell_classifier_credential` | The `providers.json` entry whose key is sent. The key itself never goes in `config.yaml`. Empty sends none, for a local model |
+| `shell_classifier_timeout_s` | How long to wait for a verdict (10 seconds). No verdict in time means the command asks |
+| `shell_classifier_on_fail` | `ask` (shipped) shows the normal prompt with the verdict in it; `reject` refuses the command without asking |
+| `shell_classifier_min_containedness` and the three `shell_classifier_max_*` keys | The four thresholds, each from 0 to 1: how contained the command's effects are (at least 0.75), how risky it is (at most 0.25), how much it changes your project (at most 0.5), and how likely it is to use the network (at most 0.5) |
+
+All ten are authority keys, so `/config` asks before changing one.
+
+What it sees and what it decides:
+
+- **The model is shown the command and the project path**, never the agent's stated reason.
+- **Only a single command bound for the container is sent.** A compound command (anything with `;`, `|`, `&`, `$`, a quote, a redirect and the like), a read outside the workspace, the host fallback, WSL and SSH ask exactly as under `tiered`.
+- **A failure always asks.** An error, a timeout or a malformed answer is never read as a pass.
+
+The command it judges is text the agent wrote, and the agent may have read something written to steer it. A decision model guarantees that its answer has the right shape, not that its judgement is right. So start with `shell_classifier_on_fail: ask` and read its verdicts in the approval prompts before you trust it.
+
+`/classifier` shows the settings, the credential entry, the thresholds and the verdicts held this session. `/classifier test <command>` asks the model about a command without running anything, under any mode, and `/classifier clear` drops the held verdicts so it is asked again. Both shells have it.
 
 ## What a command is classified as
 
@@ -82,9 +107,13 @@ With no container runtime, `allow_insecure_sandbox_fallback: true` lets non-read
 
 ## Background sessions
 
-`shell_background` and `shell_monitor` return at once with a session id, and wake the model when the command finishes (or, for a monitor, when a line matches its pattern). At most four sessions run at once, shared with any subagents. Each is capped at one hour, and only the first 10,000 and the last 190,000 characters of its output are kept, in memory.
+`shell_background` and `shell_monitor` return at once with a session id (`s1`, `s2`, ...), and wake the model when the command finishes (or, for a monitor, when a line matches its pattern). A [background subagent](Writing-Agents-and-Skills#how-spawning-works) is a session as well, numbered `a1`, `a2`, .... At most four sessions run at once, shells and subagents together. Each is capped at one hour, and only the first 10,000 and the last 190,000 characters of a command's output are kept, in memory. After ten wakes in a row with nothing from you, the model stops being woken, and what arrives after that waits for your next message.
 
-**While one of the model's background sessions runs, your prompt is blocked.** **Ctrl+B** and `/kill` stop a session, and stay usable while you are blocked. An interactive shell from `shell_interactive` does not block you, and nothing wakes the model when it closes, so the model is told to close it when done. In the TUI, ctrl+click a session's name in the transcript to read its command and output.
+**You can keep typing while sessions run.** When the model has finished its reply and is waiting on a session, a message you send gets a turn of its own, and whatever lands meanwhile wakes the model after it, never two turns at once. A message sent while the model is still replying is refused (`Still working`) and left in the box. The commands that would change what the wait is waiting for are held until the sessions finish, and say so: another thread (`/threads`, `/resume`, `/new`), another model (`/model`, `/submodel`), `/compact`, and in the TUI a research run or a provider change. Both shells work this way; in the CLI the wait shows a `You:` prompt.
+
+In the TUI, **Ctrl+B** stops a session and always asks which one; `/kill <id>` stops that one, and bare `/kill` asks. In the CLI, Ctrl+C during the wait stops the sessions. An interactive shell from `shell_interactive` holds nothing back, and nothing wakes the model when it closes, so the model is told to close it when done.
+
+In the TUI, the sidebar lists the running sessions, then the five that finished most recently, each marked with how it ended: `☑` for exit 0, `☒` with its exit code, `killed`, `timed out` or `failed`. Click a row, or ctrl+click a session's name in the transcript, to read its command, why it was started, what it printed and what became of it. In the CLI, `/call` lists the conversation's tool calls and `/call <n>` shows one in full, a session's output included.
 
 ## Other backends: WSL and SSH
 
@@ -99,4 +128,4 @@ Two more places a command can run both ship **off**. Each is named on the startu
 
 On WSL and SSH only, a command can run as root. The harness supplies the stored sudo password on the command's input and nowhere else, and **asks you every time**, in every approval mode except `never`. With no stored password for that machine, the command is refused, and the refusal names the entry to create.
 
-*Checked against release 0.3.12 (commit `f33ef8a`). The README's [shell section](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#shell-is-classified-not-just-approved) is the reference.*
+*Checked against release 0.3.27 (commit `e642b22`). The README's [shell section](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#shell-is-classified-not-just-approved) is the reference.*

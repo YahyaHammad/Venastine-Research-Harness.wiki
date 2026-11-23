@@ -47,7 +47,7 @@ When a call needs approval, the harness shows you the tool and its arguments and
 | `shell_background`, `shell_monitor` | Start a command that keeps running | **no** | by approval mode |
 | `shell_interactive` | Opens a shell the model can type into | **no** | by approval mode |
 | `shell_input` | Types a line into that open shell | **no** | no (see below) |
-| `shell_sessions`, `shell_output`, `shell_kill` | List, read and stop this conversation's sessions | **no** | no |
+| `shell_sessions`, `shell_output`, `shell_kill` | List, read and stop this conversation's sessions | yes | no |
 | `ask_user` | Asks you a question | yes | no |
 | `todo_write` | Keeps a visible checklist | yes | no |
 | `pin`, `unpin` | Protects recent turns from being summarised, or releases them | yes | no |
@@ -81,7 +81,7 @@ Each call runs in a separate process that is stopped after 20 seconds (`tool_com
 
 Once on, each call is decided by its path:
 
-- **Inside the workspace:** runs without asking. The workspace is the `workspace` folder in the directory you launched from, unless you set `AGENT_WORKSPACE` (which also makes it the project) or `workspace_dir` in `config.yaml`.
+- **Inside the workspace:** runs without asking. The workspace is the `workspace` folder in the directory you launched from, unless you set `AGENT_WORKSPACE` (which also makes it the project) or `workspace_dir` in `config.yaml`. While `shell` or a tool that starts a shell session is on, a path written the way the container sees it, `/workspace/notes.md`, means that file in your workspace, so the model can use the name a command printed.
 - **Outside the workspace:** asks every time, including the rest of your project when the workspace is its `workspace` subfolder.
 - **Any path through a `.venastine` folder:** refused outright, wherever it is, even through a symlink or a hard link. That folder holds the agents, skills and MCP server definitions that feed your future sessions, so a tool must not rewrite it.
 
@@ -96,13 +96,13 @@ What each one does:
 
 ## The shell and its sessions
 
-`shell` and the seven session tools are **off in a fresh install**. When you turn `shell` on, `shell_approval_mode` decides which commands ask: the shipped `tiered` mode runs only read-only commands inside the workspace without asking, and asks about everything else. Commands run inside a Docker or Podman container where one is available. [Shell and Sandbox](Shell-and-Sandbox) covers the modes, where commands run, and the WSL and SSH backends.
+`shell` and the four tools that start or type into a session are **off in a fresh install**. The three that only list, read and stop this conversation's own sessions are on, because a [background subagent](Writing-Agents-and-Skills#how-spawning-works) is a session too, and they are how the model checks on one or stops it. When you turn `shell` on, `shell_approval_mode` decides which commands ask: the shipped `tiered` mode runs only read-only commands inside the workspace without asking, and asks about everything else. Commands run inside a Docker or Podman container where one is available. [Shell and Sandbox](Shell-and-Sandbox) covers the modes, where commands run, and the WSL and SSH backends.
 
 - **`shell`** runs one command and returns its output.
 - **`shell_background`** starts a command that keeps running (a test suite, a build, a server) and wakes the model when it finishes. **`shell_monitor`** does the same and also wakes it each time a line of output matches a pattern.
 - **`shell_interactive`** opens a shell in the container and keeps it open, for a REPL or a database client.
 - **`shell_input`** types a line into that open shell. It does not ask, because approving the shell approved what is typed into it. A line naming a protected path still asks. Set `tool_approvals.shell_input` to `true` to be asked about every line.
-- **`shell_sessions`**, **`shell_output`** and **`shell_kill`** list, read and stop this conversation's own sessions, so they never ask.
+- **`shell_sessions`**, **`shell_output`** and **`shell_kill`** list, read and stop this conversation's own sessions, background subagents included. They cannot start or type anything, so they never ask.
 
 ## Conversation helpers
 
@@ -124,9 +124,9 @@ On, and never ask. They act only on the current conversation.
 
 ## Delegation
 
-- **`spawn_subagent`** **always asks.** It hands a self-contained task to one of the [spawnable agents](Writing-Agents-and-Skills#how-spawning-works), which runs in its own thread and returns its answer.
+- **`spawn_subagent`** **always asks.** It hands a self-contained task to one of the [spawnable agents](Writing-Agents-and-Skills#how-spawning-works), which runs in its own thread and returns its answer. By default the model waits for that answer. With `background: true` the child runs as a session instead and the model carries on, and the child's answer wakes it when it arrives.
 
-When you approve a spawn, you are asked which of the child's approval-gated tools it may use without asking again, one tick box per tool, all unticked by default. Running it with none selected is fine. A child can never have more tools than its parent. Spawns nest at most two deep, and at most three from one response run at once.
+When you approve a spawn, you are asked which of the child's approval-gated tools it may use without asking again, one tick box per tool, all unticked by default. Running it with none selected is fine. A child can never have more tools than its parent. Spawns nest at most two deep, and at most three from one response run at once. A background child still asks you its own questions, naming itself, while you type or the parent works.
 
 ## MCP tools
 
@@ -157,4 +157,4 @@ Whatever a tool's permissions, two checks apply to every call in every mode:
 - **Arguments are refused, not rewritten.** A call whose arguments contain something shaped like a credential, or a URL on the blocked list, is refused.
 - **Results are redacted.** Anything key-shaped in a tool's output becomes `[REDACTED]` before it reaches the model, the transcript, the database or the log.
 
-*Checked against release 0.3.12 (commit `f33ef8a`). The README's [What needs approval by default](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-needs-approval-by-default) table is the reference, and a test keeps it in step with the code.*
+*Checked against release 0.3.27 (commit `e642b22`). The README's [What needs approval by default](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-needs-approval-by-default) table is the reference, and a test keeps it in step with the code.*

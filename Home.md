@@ -16,12 +16,27 @@ This wiki holds guides for people using the harness. The [README](https://github
 - **[Installation](Installation)**: install from GitHub, npm, yarn, bun, pnpm or a clone, then update or remove it.
 - **[Getting Started](Getting-Started)**: the first launch, connecting a model, and your first chat and research run.
 
-## Guides
+## Using it
+
+- **[Using the TUI](Using-the-TUI)**: typing, reading and copying, the sidebar, and the keys.
+- **[Models and Providers](Models-and-Providers)**: every `providers.json` field, local servers, models for different jobs, reasoning effort, and slow or failing providers.
+- **[Research Runs](Research-Runs)**: the ten passes, tiers and scores, watching a run, its output, and resuming one that stopped.
+- **[Conversations and Memory](Conversations-and-Memory)**: threads, how long conversations are condensed, summaries, and durable memory.
+- **[Usage and Limits](Usage-and-Limits)**: the token figures, `/usage`, a spending cap, network limits, and the ceilings that are always on.
+
+## Tools and permissions
 
 - **[Tool Permissions](Tool-Permissions)**: every tool the model can call, what it does, whether it is on, and when it asks you first.
-- **[Shell and Sandbox](Shell-and-Sandbox)**: turning on the shell, its approval modes, and where each command runs.
-- **[Writing Agents and Skills](Writing-Agents-and-Skills)**: the file format, every field, and worked examples.
+- **[Shell and Sandbox](Shell-and-Sandbox)**: turning on the shell, its approval modes, where each command runs, and background sessions.
 - **[MCP Servers](MCP-Servers)**: connecting third-party tools through the Model Context Protocol.
+
+## Making it yours
+
+- **[Writing Agents and Skills](Writing-Agents-and-Skills)**: the file format, every field, background subagents, and worked examples.
+- **[Configuration](Configuration)**: which file holds what, which value wins, `/config`, and the environment variables.
+
+## When something goes wrong
+
 - **[FAQ](FAQ)**: common problems and how to fix them.
 
 ## Try it without installing
@@ -34,4 +49,4 @@ The same harness runs in your browser on a [Hugging Face Space](https://huggingf
 - **A security vulnerability:** do not open a public issue. Follow [SECURITY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/SECURITY.md) to report it privately.
 - **Contributing:** read [CONTRIBUTING.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/CONTRIBUTING.md) first.
 
-*These pages were checked against release 0.3.12 (commit `f33ef8a`). Where a page and the README disagree, the README is the reference.*
+*These pages were checked against release 0.3.27 (commit `e642b22`). Where a page and the README disagree, the README is the reference.*

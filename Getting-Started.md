@@ -40,9 +40,11 @@ Without a model provider key every model call fails, and both shells say so at l
 
 The next turn uses the new key, with no restart.
 
-**In the CLI, or to do it by hand**, put the key in `providers.json`. A clone starts from `providers.json.example`. The npm and GitHub installs read `~/.config/venastine/providers.json`, unless the directory you are in has its own.
+**In the CLI, or to do it by hand**, put the key in `providers.json`. A clone starts from `providers.json.example`, which lists fifteen providers, each with every field that applies to it. The npm and GitHub installs read `~/.config/venastine/providers.json`, unless the directory you are in has its own.
 
 **Then choose a model.** The shipped default is Anthropic's `claude-sonnet-5`. To use another, run `/model <PROVIDER> <model>` in the TUI, for example `/model OPENAI gpt-5.1`, and it is remembered for the next launch. For one launch only, pass `--provider` and `--model`. The provider is the entry's name in `providers.json`: `ANTHROPIC`, `OPENAI`, `GOOGLE`, `DEEPSEEK`, `OPENROUTER`, and so on.
+
+**A local model**, such as one served by Ollama, is an OpenAI-compatible entry whose `API_URL` ends in `/v1`, such as `http://localhost:11434/v1`, and it can leave `API_KEY` empty. [Models and Providers](Models-and-Providers) covers every field, effort levels, and what happens when a provider is slow or fails.
 
 ## The trust prompt
 
@@ -54,9 +56,10 @@ Until you say yes, that content is **absent**, not loaded and disabled. Trust is
 
 Type a message. A turn prints as it runs: the model's reasoning, what it said, and a line for each tool call as it starts.
 
-- **Stopping a turn:** press **Escape** in the TUI. In the CLI, press **Ctrl+C** twice within two seconds; the first press only says so. A tool call that is already running finishes first.
+- **Waiting on the model:** a thinking model can be silent for a while before its first word. The TUI's prompt border then says `waiting 1m05s`, and the CLI prints `.. waiting 1m00s for the model` after a minute. A call that hears nothing for ten minutes is retried, and the turn fails after three tries.
+- **Stopping a turn:** press **Escape** in the TUI. In the CLI, press **Ctrl+C** twice within two seconds; the first press only says so. A tool call that is already running finishes first, and a stopped turn is never retried.
 - **Quitting:** `/quit`, or **Ctrl+Q** in the TUI. **Ctrl+C** twice also quits the TUI, and Ctrl+C or Ctrl+D at the CLI prompt exits.
-- **Coming back:** **Ctrl+T** or `/threads` in the TUI lists your conversations, and `/resume <thread-id>` opens any one by id. The CLI prints the thread id after the first response, and `--thread <id>` resumes it. Resuming replays the conversation, so you can see what you are picking up.
+- **Coming back:** **Ctrl+T** or `/threads` in the TUI lists your conversations, and `/resume <thread-id>` opens any one by id. The CLI prints the thread id after the first response, and `--thread <id>` resumes it, with or without `--tui`. Resuming replays the conversation, so you can see what you are picking up.
 
 Out of the box the model can search the web, fetch pages, search arXiv and use six maths tools. It cannot read your files or run commands until you turn those on; [Tool Permissions](Tool-Permissions) says how and what each one does.
 
@@ -68,7 +71,9 @@ The research mode runs a ten-pass pipeline that writes an answer, fact-checks it
 venastine --mode research "does the claim about X hold up?"
 ```
 
-In the TUI, type `/research <query>`. A ten-pass run takes minutes. It reports as it goes, and in the TUI a sidebar tracks the passes and a running tally of the tiers. `/claims` or **Ctrl+L** shows every claim with its tier and score breakdown, during the run as well as after it.
+In the TUI, type `/research <query>`. A ten-pass run takes minutes. It reports as it goes, and in the TUI a sidebar tracks the passes and a running tally of the tiers; click a pass to read what it is writing. `/claims` or **Ctrl+L** shows every claim with its tier and score breakdown, during the run as well as after it.
+
+A run that fails, or that you quit, keeps every pass it finished. `venastine --resume` lists the runs that can be picked up, and `venastine --resume <id>` carries one on from where it stopped; in the TUI it is `/research --resume`.
 
 Every run writes a folder, `output/<run_id>/`, in your project. `report.md` is the final report, and the numbered files beside it are each pass's own output, so you can check how a score was reached.
 
@@ -80,13 +85,13 @@ Every run writes a folder, `output/<run_id>/`, in your project. `report.md` is t
 | **UNVERIFIED** | below 0.3, or any factual claim that could not be grounded, whatever its score |
 | **UNVERIFIED_COVERAGE** | not a claim: something the answer never addressed |
 
-The README explains [how the pipeline works](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#how-the-research-pipeline-works), and how a run can have a different model check the first one's work.
+A claim that is still flagged after two rounds of revision keeps the tier it earned and says why it stopped, and the report ends with a **Where the evidence is thin** section listing every LOW and UNVERIFIED claim. [Research Runs](Research-Runs) covers the passes, watching a run, the output files, and having a different model check the first one's work.
 
-There is **no default spend ceiling**. `max_token_budget` in `settings.json` caps what each chat turn and each research pass may bill. Limits set at your provider are the stronger control.
+There is **no default spend ceiling**. `/usage` shows the tokens this conversation has used, by model, and `max_token_budget` in `settings.json` caps what each chat turn and each research pass may bill. Limits set at your provider are the stronger control. See [Usage and Limits](Usage-and-Limits).
 
 ## Commands to know
 
-These are the TUI's. The CLI has most of them (`/connect`, `/disconnect`, `/config` and `/copy` are TUI-only), and its `/help` lists its own.
+These are the TUI's. The CLI has most of them (`/connect`, `/disconnect`, `/research`, `/config` and `/copy` are TUI-only, and `--mode research` is the CLI's way to run research), and its `/help` lists its own.
 
 | Command | What it does |
 |---|---|
@@ -97,16 +102,20 @@ These are the TUI's. The CLI has most of them (`/connect`, `/disconnect`, `/conf
 | `/skill [name]` | Pins a skill's instructions into every following turn |
 | `/threads`, `/resume`, `/new` | Lists, reopens or starts conversations |
 | `/memories`, `/forget` | Lists or deletes durable memories |
+| `/research <query>` | Runs the research pipeline; `--resume` picks up a run that stopped |
+| `/usage` | Shows the tokens this conversation has used, by model |
 | `/config [key] [value]` | Browses and changes the harness's own settings in `config.yaml` |
 | `/copy` | Copies the last answer, the report or the conversation; `--file <path>` writes it to a file |
 | `/quit` | Leaves |
 
-The README has the [full TUI command list](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#the-tui) and the [CLI flag reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#cli-flag-reference).
+[Using the TUI](Using-the-TUI) has the keys and the rest of the commands. The README has the [full TUI command list](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#the-tui) and the [CLI flag reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#cli-flag-reference).
 
 ## Next steps
 
+- [Using the TUI](Using-the-TUI): the keys, reading and copying, and what the sidebar shows.
 - [Tool Permissions](Tool-Permissions): turn on file access or the shell, and see what each tool can do.
+- [Research Runs](Research-Runs): what the pipeline does with your question, and how to read its report.
 - [Writing Agents and Skills](Writing-Agents-and-Skills): add your own agents and skills.
 - [MCP Servers](MCP-Servers): connect third-party tools.
 
-*Checked against release 0.3.12 (commit `f33ef8a`). The README's [Running it](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#running-it) section is the reference.*
+*Checked against release 0.3.27 (commit `e642b22`). The README's [Running it](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#running-it) section is the reference.*

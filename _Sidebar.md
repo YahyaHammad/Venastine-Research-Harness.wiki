@@ -4,11 +4,23 @@
 - [Installation](Installation)
 - [Getting Started](Getting-Started)
 
-**Guides**
+**Using it**
+- [Using the TUI](Using-the-TUI)
+- [Models and Providers](Models-and-Providers)
+- [Research Runs](Research-Runs)
+- [Conversations and Memory](Conversations-and-Memory)
+- [Usage and Limits](Usage-and-Limits)
+
+**Tools and permissions**
 - [Tool Permissions](Tool-Permissions)
 - [Shell and Sandbox](Shell-and-Sandbox)
-- [Writing Agents and Skills](Writing-Agents-and-Skills)
 - [MCP Servers](MCP-Servers)
+
+**Making it yours**
+- [Writing Agents and Skills](Writing-Agents-and-Skills)
+- [Configuration](Configuration)
+
+**Help**
 - [FAQ](FAQ)
 
 **Reference**
