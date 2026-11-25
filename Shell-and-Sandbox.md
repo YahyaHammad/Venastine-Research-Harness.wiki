@@ -128,4 +128,4 @@ Two more places a command can run both ship **off**. Each is named on the startu
 
 On WSL and SSH only, a command can run as root. The harness supplies the stored sudo password on the command's input and nowhere else, and **asks you every time**, in every approval mode except `never`. With no stored password for that machine, the command is refused, and the refusal names the entry to create.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [shell section](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#shell-is-classified-not-just-approved) is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [shell section](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#shell-is-classified-not-just-approved) is the reference.*

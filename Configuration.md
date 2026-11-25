@@ -36,6 +36,7 @@ Choices you make with `/model`, `/critic`, `/embedder`, `/submodel`, `/window` a
 | `tui.theme`, `tui.animations`, `tui.effort`, `tui.todo_position`, `tui.show_thinking` | | The TUI's theme, animations, remembered effort, todo list position, and whether reasoning is shown |
 | `research.approval_mode` | `none` | `attended` makes every research run ask about each gated call |
 | `research.subagent_review` | `false` | Runs the review after every research run |
+| `research.unattended` | `false` | Research runs ask nothing, as if launched with `--unattended`. An explicit `--attended` outranks it |
 
 ## Which value wins
 
@@ -78,4 +79,4 @@ Editing `config.yaml` by hand works too, and also takes effect at the next launc
 
 `workspace_dir` in `config.yaml` moves the workspace without making it the project; add `workspace_is_project: true` beside it for that.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*

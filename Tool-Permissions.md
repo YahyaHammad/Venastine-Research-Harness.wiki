@@ -38,6 +38,7 @@ When a call needs approval, the harness shows you the tool and its arguments and
 | `fetch_url` | Reads a web page or PDF by URL | yes | no |
 | `arxiv_search` | Searches arXiv for papers | yes | no |
 | `get_time` | Tells the model the current date and time (UTC) | yes | no |
+| `read_source` | Reads a file you supplied to a research run | yes | no |
 | `symbolic_math`, `linear_algebra`, `probability_stats`, `discrete_math`, `logic`, `geometry` | Exact maths | yes | no |
 | `read` | Reads a file | **no** | outside the workspace |
 | `view_image` | Looks at an image file | **no** | outside the workspace |
@@ -60,12 +61,13 @@ When a call needs approval, the harness shows you the tool and its arguments and
 
 ## Web and research tools
 
-On, and never ask. They only read public information, and the harness checks every request.
+On, and never ask. They only read public information, or files you gave a research run, and the harness checks every request.
 
 - **`web_search`** searches the web for current information.
 - **`fetch_url`** returns a page's readable text, without the site's menus, banners and scripts. Links are marked `[L1]`, `[L2]` with their URLs listed beside the text, and a PDF's text comes back page by page. A long document is read 5,000 characters at a time. Every URL is checked before the request and again at every redirect: addresses on your own network, loopback, and the cloud metadata address are refused, and so is any domain on the blocked list. Downloads are capped at 2 MB for a page and 32 MB for a PDF (`fetch_max_html_mb` and `fetch_max_pdf_mb`).
 - **`arxiv_search`** searches arXiv by keyword and category, and returns titles, authors, abstracts, dates and PDF links.
 - **`get_time`** returns the current date and time in UTC.
+- **`read_source`** reads the files you put in a research run's `supplied/` folder, a page of 5,000 characters at a time, as the harness read them when you answered the run's question. It takes a file's name, never a path, opens nothing itself, and is offered only to a run that has such files. See [Research Runs](Research-Runs#putting-files-in-supplied).
 
 Pages you fetch stay subject to their sites' terms. The harness does not bypass paywalls or ignore rate limits.
 
@@ -147,6 +149,7 @@ venastine --mode research --attended "query"                    # be asked about
 - **`write_project_doc` can be signed off for one subagent turn, but never pre-granted** to an unattended run.
 - **A grant lasts one run** and is never saved, and a project's settings cannot add one.
 - With `--attended`, an approval left unanswered for 600 seconds denies that one call, and the run continues.
+- **`--unattended` asks nothing at all**, for a run you leave alone: tools that need approval stay hidden, grants still apply, the review's findings are recorded and none applied, and the run does not stop to ask about sources it could not read. It is refused with `--attended`.
 
 The README covers the [reasoning behind each rule](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#granting-tools-to-an-unattended-run).
 
@@ -157,4 +160,4 @@ Whatever a tool's permissions, two checks apply to every call in every mode:
 - **Arguments are refused, not rewritten.** A call whose arguments contain something shaped like a credential, or a URL on the blocked list, is refused.
 - **Results are redacted.** Anything key-shaped in a tool's output becomes `[REDACTED]` before it reaches the model, the transcript, the database or the log.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [What needs approval by default](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-needs-approval-by-default) table is the reference, and a test keeps it in step with the code.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [What needs approval by default](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-needs-approval-by-default) table is the reference, and a test keeps it in step with the code.*

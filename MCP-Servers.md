@@ -69,4 +69,4 @@ A grant covers that one run and is never saved. One budget of 150 granted calls 
 - **Network use:** MCP servers reached over HTTP can be given their own ceiling on a metered connection, in `config.yaml`. `/network` shows the meters. Local stdio servers are not counted.
 - **Output:** anything key-shaped in a server's result is redacted before it reaches the model, however deeply it is nested in the server's JSON.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [MCP servers](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#mcp-servers) section is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [MCP servers](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#mcp-servers) section is the reference.*

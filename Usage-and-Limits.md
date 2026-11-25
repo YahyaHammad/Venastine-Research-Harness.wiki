@@ -77,7 +77,9 @@ Each ceiling is in decimal megabytes and covers both directions. Each meter is t
 | One background session's run | 1 hour | `shell_session_timeout_cap_s` |
 | Pre-granted calls in one research run | 150, then it asks again | `max_granted_tool_calls` |
 | An attended research prompt | 600 seconds, then that call is denied | `attended_approval_timeout_s` |
+| A research run's question about sources it could not read | until you answer; a limit you set lets the run go on without them | `wanted_sources_wait_s` |
+| Sources fetched again at once, on "try them again" | 4 | `wanted_sources_retry_parallel` |
 
 [Models and Providers](Models-and-Providers#when-a-provider-is-slow-or-fails) explains the timeout and the retries.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [Budgets and stop conditions](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#budgets-and-stop-conditions) section is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Budgets and stop conditions](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#budgets-and-stop-conditions) section is the reference.*

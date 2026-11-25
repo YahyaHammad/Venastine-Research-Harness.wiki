@@ -50,7 +50,7 @@ The prompt's border shows the turn's time and an estimated `~tok/s`, and while t
 | Command | Copies |
 |---|---|
 | `/copy` or `/copy last` | The last answer, as the Markdown the model wrote |
-| `/copy report`, `/copy claims` | The research report, or the claims |
+| `/copy report`, `/copy claims` | The research report, or the claims. Under `report_style: draft-first` the report is the annotated draft |
 | `/copy conversation` | The exchange alone: your turns, the answers, the reasoning, the tool calls and the diffs |
 | `/copy all` | Everything on screen, the harness's own lines included, plus the report and the claims |
 
@@ -110,4 +110,4 @@ The remembered choices live in files of their own in `~/.config/venastine/`, nev
 
 The CLI has most commands. These are the TUI's alone: `/connect`, `/disconnect`, `/config`, `/copy`, `/critic`, `/embedder`, `/research`, `/init`, `/kill`, `/secrets`, `/theme`, `/thinking`, `/trigger`, `/window` and `/mentions`. The CLI's `/help` lists each one and where to find it instead, such as a launch flag. The CLI has one the TUI lacks, `/call`, which lists the conversation's tool calls and shows one in full, its answer to ctrl+clicking a tool line.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [The TUI](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#the-tui) section is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [The TUI](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#the-tui) section is the reference.*

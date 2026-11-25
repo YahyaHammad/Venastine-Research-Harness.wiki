@@ -210,4 +210,4 @@ The shipped files follow a few habits worth copying:
 5. Did you relaunch after editing it?
 6. What does the log say? Every skipped file is logged with the reason.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [Agents and skills](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#agents-and-skills) section is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Agents and skills](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#agents-and-skills) section is the reference.*

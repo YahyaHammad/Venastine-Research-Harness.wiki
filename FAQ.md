@@ -104,6 +104,10 @@ There is no default spend ceiling. `max_token_budget` in `settings.json` caps th
 
 In the CLI, press **Ctrl+C**. In the TUI, Escape stops a chat turn but not a research run; quitting the TUI ends the run. Either way, a run is saved pass by pass, so one you stop, or one that fails, keeps everything up to the last pass it finished. Its last line says how to pick it up: `venastine --resume <id>`, or `/research --resume` in the TUI. Passes that completed are not run again. See [Research Runs](Research-Runs#picking-up-a-run-that-stopped).
 
+### A run stopped to ask about sources it could not read. What now?
+
+Save the ones you can get, as PDF, HTML or text, in the run's `supplied/` folder, which the question names, and pick "I've put them in the run's supplied/ folder". If you were missing access, such as a VPN, connect it and pick "try them again". Otherwise pick "Proceed without those sources". A file named after the address's last part, or carrying its DOI or arXiv id, is matched to that address, so a claim citing it is checked against your copy. To stop a run asking, launch it with `--unattended`; to get the list before the rest of the run, launch it with `--scout` and resume it later. See [Research Runs](Research-Runs#sources-it-could-not-read).
+
 ### Why does a claim say UNVERIFIED when it looks right?
 
 UNVERIFIED covers a claim scoring below 0.3, and any factual claim the run could not ground against a source, whatever its score. It means "not checked", not "false". Open the claim with `/claims` (or **Ctrl+L**) to see its score breakdown and sources.
@@ -125,4 +129,4 @@ You scrolled up, so it stays where you put it. Its bottom border counts the new 
 - **A bug, a missing feature, or a doc that is wrong:** [open an issue](https://github.com/YahyaHammad/Venastine-Research-Harness/issues/new/choose).
 - **A security vulnerability:** never in a public issue. Report it privately, as [SECURITY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/SECURITY.md) describes.
 
-*Checked against release 0.3.27 (commit `e642b22`). Where this page and the README disagree, the README is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). Where this page and the README disagree, the README is the reference.*

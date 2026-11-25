@@ -73,9 +73,11 @@ venastine --mode research "does the claim about X hold up?"
 
 In the TUI, type `/research <query>`. A ten-pass run takes minutes. It reports as it goes, and in the TUI a sidebar tracks the passes and a running tally of the tiers; click a pass to read what it is writing. `/claims` or **Ctrl+L** shows every claim with its tier and score breakdown, during the run as well as after it.
 
+**A run may stop to ask you something.** When it could not read some of the sources it wanted, it asks after Pass 1, and again after Pass 3a, whether you can supply them, and it waits until you answer. Save what you can get in the folder the question names, or connect the access you use and have it try again, or tell it to go on without them. [Research Runs](Research-Runs#sources-it-could-not-read) says what each answer does. Launch with `--unattended` for a run that asks nothing.
+
 A run that fails, or that you quit, keeps every pass it finished. `venastine --resume` lists the runs that can be picked up, and `venastine --resume <id>` carries one on from where it stopped; in the TUI it is `/research --resume`.
 
-Every run writes a folder, `output/<run_id>/`, in your project. `report.md` is the final report, and the numbered files beside it are each pass's own output, so you can check how a score was reached.
+Every run writes a folder, `output/<run_id>/`, in your project. `report.md` is the final report, and the numbered files beside it are each pass's own output, so you can check how a score was reached. `01_annotated_draft.md` is the first answer with each claim's id and tier marked where it was made, for reading the argument in its own order.
 
 | Tier | Meaning |
 |---|---|
@@ -102,7 +104,7 @@ These are the TUI's. The CLI has most of them (`/connect`, `/disconnect`, `/rese
 | `/skill [name]` | Pins a skill's instructions into every following turn |
 | `/threads`, `/resume`, `/new` | Lists, reopens or starts conversations |
 | `/memories`, `/forget` | Lists or deletes durable memories |
-| `/research <query>` | Runs the research pipeline; `--resume` picks up a run that stopped |
+| `/research <query>` | Runs the research pipeline; `--scout` stops after the first draft on the sources it could not read, and `--resume` picks up a run that stopped |
 | `/usage` | Shows the tokens this conversation has used, by model |
 | `/config [key] [value]` | Browses and changes the harness's own settings in `config.yaml` |
 | `/copy` | Copies the last answer, the report or the conversation; `--file <path>` writes it to a file |
@@ -118,4 +120,4 @@ These are the TUI's. The CLI has most of them (`/connect`, `/disconnect`, `/rese
 - [Writing Agents and Skills](Writing-Agents-and-Skills): add your own agents and skills.
 - [MCP Servers](MCP-Servers): connect third-party tools.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [Running it](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#running-it) section is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Running it](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#running-it) section is the reference.*

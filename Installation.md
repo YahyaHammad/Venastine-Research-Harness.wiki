@@ -150,4 +150,4 @@ It prints the installed version, the commit, the interpreter and the paths the h
 
 Next: **[Getting Started](Getting-Started)**.
 
-*Checked against release 0.3.27 (commit `e642b22`). The README's [Setup](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#setup) section is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Setup](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#setup) section is the reference.*
