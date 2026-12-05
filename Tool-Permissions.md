@@ -162,4 +162,4 @@ Whatever a tool's permissions, two checks apply to every call in every mode:
 - **Arguments are refused, not rewritten.** A call whose arguments contain something shaped like a credential, or a URL on the blocked list, is refused.
 - **Results are redacted.** Anything key-shaped in a tool's output becomes `[REDACTED]` before it reaches the model, the transcript, the database or the log.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [What needs approval by default](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-needs-approval-by-default) table is the reference, and a test keeps it in step with the code.*
+*Checked against release 0.3.29 (commit `87ecbe1`), its preset lines against release 0.3.43 (commit `e84dfca`). The README's [What needs approval by default](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-needs-approval-by-default) table is the reference, and a test keeps it in step with the code.*

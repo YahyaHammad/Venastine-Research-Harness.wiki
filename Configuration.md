@@ -84,4 +84,4 @@ Editing `config.yaml` by hand works too, and also takes effect at the next launc
 
 `workspace_dir` in `config.yaml` moves the workspace without making it the project; add `workspace_is_project: true` beside it for that.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*
+*Checked against release 0.3.29 (commit `87ecbe1`), its preset lines against release 0.3.43 (commit `e84dfca`). The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*

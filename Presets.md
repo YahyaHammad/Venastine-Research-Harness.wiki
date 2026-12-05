@@ -93,4 +93,4 @@ A custom config runs exactly as `config.yaml` says, and keeps every hardened set
 - **Updates keep your preset.** When an update adds a new setting to the presets, an install on `hardened` gets hardened's value for it, not the shipped default. If an update changes what a preset sets for a setting you already have, your config shows as `custom` naming that setting, and `--preset hardened` applies the new value.
 - **An install you cannot write** (a global npm prefix owned by root, say) refuses `--preset` and starts nothing, rather than running a preset `config.yaml` does not hold.
 
-*Written for presets as built in batch 327 (ROADMAP_v3 §141), in the first release after 0.3.42.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [Presets](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#presets-hardened-permissive-and-the-shipped-default) section is the reference.*

@@ -50,4 +50,4 @@ The same harness runs in your browser on a [Hugging Face Space](https://huggingf
 - **A security vulnerability:** do not open a public issue. Follow [SECURITY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/SECURITY.md) to report it privately.
 - **Contributing:** read [CONTRIBUTING.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/CONTRIBUTING.md) first.
 
-*These pages were checked against release 0.3.29 (commit `87ecbe1`). Where a page and the README disagree, the README is the reference.*
+*These pages were checked against release 0.3.29 (commit `87ecbe1`), and the Presets page and the preset lines on the others against release 0.3.43 (commit `e84dfca`). Where a page and the README disagree, the README is the reference.*
