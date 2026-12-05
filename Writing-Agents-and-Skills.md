@@ -68,10 +68,10 @@ One field is repaired instead: a `max_steps` that is not a positive whole number
 | `description` | string | `""` | One line saying what the agent is for. The model sees it when choosing an agent to spawn |
 | `allowed_tools` | list | everything allowed | The only tools this agent may use. It only ever narrows: a tool switched off in `config.yaml` stays off even if listed |
 | `approval_overrides` | mapping | `{}` | Tools to ask about even where they would not normally ask, such as `{web_search: true}`. It can only ever *add* a prompt; `false` removes nothing |
-| `model`, `provider` | string | the session's | Runs this agent on its own model. `provider` is an entry name from `providers.json`, such as `ANTHROPIC`. `/model` tells you when an active agent pins its own |
+| `model`, `provider` | string | the session's | Runs this agent on its own model. `provider` is the name of a configured provider, such as `ANTHROPIC`. `/model` tells you when an active agent pins its own |
 | `use_project_context` | bool | `false` | Adds the project's root `AGENTS.md` to the agent's prompt |
 | `use_memory` | bool | `true` | Adds your durable memories to the agent's prompt |
-| `max_steps` | whole number, 1 or more | 50 | Most tool-using steps in one turn. It **replaces** the caller's ceiling, so it can raise it as well as lower it |
+| `max_steps` | whole number, 1 or more | 100 | Most tool-using steps in one turn. It **replaces** the caller's ceiling, so it can raise it as well as lower it |
 | `spawnable` | bool | `false` for your files | Whether `spawn_subagent` may start this agent |
 | `spawn_targets` | list | any spawnable agent | Which agents this one may spawn. It only ever narrows |
 
@@ -210,4 +210,4 @@ The shipped files follow a few habits worth copying:
 5. Did you relaunch after editing it?
 6. What does the log say? Every skipped file is logged with the reason.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Agents and skills](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#agents-and-skills) section is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [Agents and skills](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#agents-and-skills) section is the reference.*

@@ -18,6 +18,8 @@ venastine --tui
 
 To name the project from anywhere instead, set `AGENT_WORKSPACE=~/my-project` for the launch.
 
+**The folder you launch from is also the workspace**, where the file tools and the shell work. Once you turn those on, the agent can change files anywhere in it without asking, so a subfolder made for the agent (`workspace_dir: ./workspace` in `config.yaml`) is the narrower choice, and the first launch says so once. Your home folder, a folder that contains it, a folder that contains `~/.config/venastine` and a drive root are refused as a workspace, and the project's `.git` is read-only to the agent. [Tool Permissions](Tool-Permissions#file-tools) has the rules.
+
 The line-based CLI is the default and is not going away. The TUI is a nicer shell over the same code. Most of the TUI's commands also work in the CLI, and the CLI's `/help` says where to find the rest.
 
 On an npm-family install, the very first launch asks before building the harness's Python environment. That happens once.
@@ -31,18 +33,19 @@ Without a model provider key every model call fails, and both shells say so at l
 | Command | What it does |
 |---|---|
 | `/connect` | Lists the providers it knows |
-| `/connect <name>` | Asks for that provider's API key in a masked prompt and saves it, readable only by you |
+| `/connect <name>` | Asks for that provider's API key in a masked prompt and saves it in the encrypted provider store |
 | `/connect custom <NAME> <url>` | Adds any OpenAI-compatible endpoint, a local one included |
 | `/connect huggingface` | Signs in with your Hugging Face account instead of a key: a code to confirm on huggingface.co |
 | `/connect openrouter` | Signs in with OpenRouter, which makes a key you can delete at openrouter.ai/keys |
-| `/connect chatgpt` | Signs in to a ChatGPT Plus or Pro plan. Local installs only; then `/model CHATGPT <model>` |
+| `/connect chatgpt` | Signs in to a ChatGPT Plus or Pro plan. Local installs only; then `/model CHATGPT <model>`. Several accounts can be saved, listed by email |
 | `/disconnect <name>` | Asks first, then blanks the key and says where to revoke it, or signs you out of the ChatGPT plan |
+| `/providers` | Lists every provider with its base URL and whether a key is held, never the key. Pick one to change its URL, key or flags, or to delete it; the last row adds an OpenAI-compatible entry |
 
 The next turn uses the new key, with no restart.
 
-**In the CLI, or to do it by hand**, put the key in `providers.json`. A clone starts from `providers.json.example`, which lists fifteen providers, each with every field that applies to it. The npm and GitHub installs read `~/.config/venastine/providers.json`, unless the directory you are in has its own.
+**Where the keys go.** Both commands save to one encrypted store for your user, `~/.config/venastine/providers.db`, and the CLI reads the same store, so a key connected in the TUI works in both. Your OS keystore unlocks it, with nothing to type. Where there is none (a headless Linux box, some WSL setups), the first launch asks you to choose a passphrase, and each launch after asks for it. A `providers.json` from an older version is moved into the store at the next launch. To keep keys in a plaintext file instead, as a CI job does, copy `providers.json.example`, which lists fifteen providers with every field that applies to each, and name the copy with `AGENT_PROVIDERS_FILE`. [Models and Providers](Models-and-Providers#where-the-keys-live) has the details.
 
-**Then choose a model.** The shipped default is Anthropic's `claude-sonnet-5`. To use another, run `/model <PROVIDER> <model>` in the TUI, for example `/model OPENAI gpt-5.1`, and it is remembered for the next launch. For one launch only, pass `--provider` and `--model`. The provider is the entry's name in `providers.json`: `ANTHROPIC`, `OPENAI`, `GOOGLE`, `DEEPSEEK`, `OPENROUTER`, and so on.
+**Then choose a model.** The shipped default is Anthropic's `claude-sonnet-5`. To use another, run `/model <PROVIDER> <model>` in the TUI, for example `/model OPENAI gpt-5.1`, and it is remembered for the next launch. For one launch only, pass `--provider` and `--model`. The provider is the entry's name, as `/connect` and `/providers` list it: `ANTHROPIC`, `OPENAI`, `GOOGLE`, `DEEPSEEK`, `OPENROUTER`, and so on.
 
 **A local model**, such as one served by Ollama, is an OpenAI-compatible entry whose `API_URL` ends in `/v1`, such as `http://localhost:11434/v1`, and it can leave `API_KEY` empty. [Models and Providers](Models-and-Providers) covers every field, effort levels, and what happens when a provider is slow or fails.
 
@@ -71,13 +74,13 @@ The research mode runs a ten-pass pipeline that writes an answer, fact-checks it
 venastine --mode research "does the claim about X hold up?"
 ```
 
-In the TUI, type `/research <query>`. A ten-pass run takes minutes. It reports as it goes, and in the TUI a sidebar tracks the passes and a running tally of the tiers; click a pass to read what it is writing. `/claims` or **Ctrl+L** shows every claim with its tier and score breakdown, during the run as well as after it.
+In the TUI, type `/research <query>`. **How you ask matters**: [ASKING.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/ASKING.md) says what the harness is good at, what a question that works well names, and how to choose a model, effort and context window, and `/research --help` prints it in brief without starting a run. A ten-pass run takes minutes. It reports as it goes, and in the TUI a sidebar tracks the passes and a running tally of the tiers; click a pass to read what it is writing. `/claims` or **Ctrl+L** shows every claim with its tier and score breakdown, during the run as well as after it.
 
 **A run may stop to ask you something.** When it could not read some of the sources it wanted, it asks after Pass 1, and again after Pass 3a, whether you can supply them, and it waits until you answer. Save what you can get in the folder the question names, or connect the access you use and have it try again, or tell it to go on without them. [Research Runs](Research-Runs#sources-it-could-not-read) says what each answer does. Launch with `--unattended` for a run that asks nothing.
 
 A run that fails, or that you quit, keeps every pass it finished. `venastine --resume` lists the runs that can be picked up, and `venastine --resume <id>` carries one on from where it stopped; in the TUI it is `/research --resume`.
 
-Every run writes a folder, `output/<run_id>/`, in your project. `report.md` is the final report, and the numbered files beside it are each pass's own output, so you can check how a score was reached. `01_annotated_draft.md` is the first answer with each claim's id and tier marked where it was made, for reading the argument in its own order.
+Every run writes a folder, `output/<run_id>/`, in your project. `report.md` is the final report, and the numbered files beside it are each pass's own output, so you can check how a score was reached. `01_annotated_draft.md` is the first answer with each claim's id and tier marked where it was made, for reading the argument in its own order, and `claim_graph.html` draws which claims each one rests on.
 
 | Tier | Meaning |
 |---|---|
@@ -93,20 +96,21 @@ There is **no default spend ceiling**. `/usage` shows the tokens this conversati
 
 ## Commands to know
 
-These are the TUI's. The CLI has most of them (`/connect`, `/disconnect`, `/research`, `/config` and `/copy` are TUI-only, and `--mode research` is the CLI's way to run research), and its `/help` lists its own.
+These are the TUI's. The CLI has most of them (`/connect`, `/disconnect`, `/providers`, `/research`, `/config` and `/copy` are TUI-only, and `--mode research` is the CLI's way to run research), and its `/help` lists its own.
 
 | Command | What it does |
 |---|---|
 | `/help` | Lists every command |
 | `/model [[PROVIDER] name]` | Switches provider and model; remembered for the next launch |
 | `/connect`, `/disconnect` | Adds or removes a provider key or sign-in |
+| `/providers` | Edits, adds or deletes a provider entry in a form |
 | `/agent [name\|default]` | Runs the next turns as an agent, such as `plan` or `build`. **Shift+Tab** cycles through a few |
 | `/skill [name]` | Pins a skill's instructions into every following turn |
 | `/threads`, `/resume`, `/new` | Lists, reopens or starts conversations |
 | `/memories`, `/forget` | Lists or deletes durable memories |
-| `/research <query>` | Runs the research pipeline; `--scout` stops after the first draft on the sources it could not read, and `--resume` picks up a run that stopped |
+| `/research <query>` | Runs the research pipeline; `--scout` stops after the first draft on the sources it could not read, `--resume` picks up a run that stopped, and `--help` prints the question guide |
 | `/usage` | Shows the tokens this conversation has used, by model |
-| `/config [key] [value]` | Browses and changes the harness's own settings in `config.yaml` |
+| `/config [key] [value]` | Browses and changes the harness's own settings in `config.yaml`; `/config preset <name>` switches [preset](Presets) |
 | `/copy` | Copies the last answer, the report or the conversation; `--file <path>` writes it to a file |
 | `/quit` | Leaves |
 
@@ -120,4 +124,4 @@ These are the TUI's. The CLI has most of them (`/connect`, `/disconnect`, `/rese
 - [Writing Agents and Skills](Writing-Agents-and-Skills): add your own agents and skills.
 - [MCP Servers](MCP-Servers): connect third-party tools.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Running it](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#running-it) section is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [Running it](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#running-it) section is the reference.*

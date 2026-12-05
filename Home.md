@@ -19,8 +19,8 @@ This wiki holds guides for people using the harness. The [README](https://github
 ## Using it
 
 - **[Using the TUI](Using-the-TUI)**: typing, reading and copying, the sidebar, and the keys.
-- **[Models and Providers](Models-and-Providers)**: every `providers.json` field, local servers, models for different jobs, reasoning effort, and slow or failing providers.
-- **[Research Runs](Research-Runs)**: the ten passes, tiers and scores, watching a run, its output, the sources it could not read, and resuming one that stopped.
+- **[Models and Providers](Models-and-Providers)**: the encrypted key store, `/connect` and `/providers`, every entry field, local servers, models for different jobs, reasoning effort, and slow or failing providers.
+- **[Research Runs](Research-Runs)**: asking a good question, the ten passes, tiers and scores, watching a run, its output and claim graph, the sources it could not read, resuming one that stopped, and comparing runs.
 - **[Conversations and Memory](Conversations-and-Memory)**: threads, how long conversations are condensed, summaries, and durable memory.
 - **[Usage and Limits](Usage-and-Limits)**: the token figures, `/usage`, a spending cap, network limits, and the ceilings that are always on.
 
@@ -50,4 +50,4 @@ The same harness runs in your browser on a [Hugging Face Space](https://huggingf
 - **A security vulnerability:** do not open a public issue. Follow [SECURITY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/SECURITY.md) to report it privately.
 - **Contributing:** read [CONTRIBUTING.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/CONTRIBUTING.md) first.
 
-*These pages were checked against release 0.3.29 (commit `87ecbe1`), and the Presets page and the preset lines on the others against release 0.3.43 (commit `e84dfca`). Where a page and the README disagree, the README is the reference.*
+*These pages were checked against release 0.3.43 (commit `e84dfca`). Where a page and the README disagree, the README is the reference.*

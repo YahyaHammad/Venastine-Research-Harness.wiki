@@ -4,20 +4,25 @@ The harness talks to Anthropic, Google Gemini, and any provider with an OpenAI-c
 
 ## Where the keys live
 
-Model provider keys go in `providers.json`, one entry per provider, named in capitals: `ANTHROPIC`, `OPENAI`, `GOOGLE`, `DEEPSEEK`, `OPENROUTER` and so on. The entry's name is what `/model`, `--provider` and an agent's `provider:` field refer to.
+Each provider is an entry named in capitals: `ANTHROPIC`, `OPENAI`, `GOOGLE`, `DEEPSEEK`, `OPENROUTER` and so on. The entry's name is what `/model`, `--provider` and an agent's `provider:` field refer to.
 
-| Install | File it reads |
-|---|---|
-| GitHub installer, npm, yarn, bun, pnpm | `providers.json` in the directory you are in, else `~/.config/venastine/providers.json` |
-| A clone | `providers.json` in the directory you are in, copied from `providers.json.example` |
+**The entries are kept in one encrypted store for your user**, `~/.config/venastine/providers.db`, however you installed and whatever folder you launch from. Each key is sealed with AES-256-GCM under a data key that your OS keystore holds (Windows Credential Manager, the macOS Keychain or a Linux Secret Service), so nothing asks and an unattended run starts. Only the key is encrypted: the URL and the flags stay readable, so a launch can list the providers and say which have no key without unlocking anything.
 
-`AGENT_PROVIDERS_FILE` moves it. The file is gitignored, and tool keys (a GitHub token, say) go in `.env` instead, so the code that talks to third parties never holds your model keys.
+- **No keystore.** Where none answers (a headless Linux box, some WSL setups), the first launch asks you to choose a passphrase of at least eight characters, and each launch after asks for it. With no terminal to ask on, provider keys are not available for that session, and the launch says so.
+- **An older `providers.json`**, in the launch folder or in `~/.config/venastine`, is moved into the store at the next launch and deleted. An entry the store already holds is never overwritten: when the file disagrees with it, the file is kept and named. A file that cannot be read, or whose entries do not all look like a provider's, is left where it is.
+- **A plaintext file instead.** Name one with `AGENT_PROVIDERS_FILE` and the harness reads and writes it as before, in the clear. That is how a deployment or a CI job hands the harness its keys, and how a run starts where no keystore answers and no one can type a passphrase. Start from `providers.json.example`.
 
-**In the TUI, `/connect` writes the file for you.** `/connect <name>` asks for a key in a masked prompt and saves it readable only by you. Three providers let you sign in instead: `/connect huggingface`, `/connect openrouter`, and `/connect chatgpt` for a ChatGPT Plus or Pro plan on a local install. `/connect custom <NAME> <url>` adds any OpenAI-compatible endpoint. `/disconnect <name>` asks first, then blanks the key and says where to revoke it. The next turn uses the change, with no restart.
+**What the store protects against:** the file leaving your machine (a backup, a sync client, an accidental commit) and a sandboxed command, which sees the workspace and nothing of the keystore. It does not protect against another program running as you outside the container, because the keystore unlocks for any of them.
+
+Tool keys (a GitHub token, the OpenAlex key) go in `.env` instead, so the code that talks to third parties never holds your model keys.
+
+**In the TUI, `/connect` adds a key or a sign-in.** `/connect <name>` asks for a key in a masked prompt and saves it. Three providers let you sign in instead: `/connect huggingface`, `/connect openrouter`, and `/connect chatgpt` for a ChatGPT Plus or Pro plan on a local install. Several ChatGPT accounts can be saved: `/connect chatgpt` lists them by email and can add another, and each window keeps the account it chose. `/connect custom <NAME> <url>` adds any OpenAI-compatible endpoint, over https unless it is on your own machine. `/disconnect <name>` asks first, then blanks the key and says where to revoke it, or signs that ChatGPT account out; `--forget` also removes the account from this install. The next turn uses the change, with no restart.
+
+**`/providers` edits what is there.** It lists every provider with its base URL and whether a key is held, never the key. Pick one to change its base URL (on an OpenAI-compatible entry), its key or its flags, or to delete it after a yes. The last row makes a new OpenAI-compatible entry from a name, a base URL and, optionally, a key. The key field is masked, and left empty it keeps the stored key; a box removes it. A name, URL or key the harness would refuse is refused while the form is still open, with what you typed kept. A save goes where your entries are kept, the store or the file `AGENT_PROVIDERS_FILE` names, and the next request uses it. The provider the session is using cannot be deleted until `/model` switches away.
 
 ## Entry fields
 
-`providers.json.example` lists fifteen providers, each with every field below that applies to it, so you can copy any entry and change it.
+The store and a `providers.json` hold the same fields. `/providers` edits `API_URL` on an OpenAI-compatible entry, the key, and the three flags after `is_v1_compatible`, which it shows by what it asks rather than as a box. `providers.json.example` lists fifteen providers, each with every field below that applies to it, so you can copy any entry and change it.
 
 | Field | Meaning |
 |---|---|
@@ -30,7 +35,7 @@ Model provider keys go in `providers.json`, one entry per provider, named in cap
 
 ## A local server
 
-A model served on your own machine, by Ollama for example, is an ordinary OpenAI-compatible entry:
+A model served on your own machine, by Ollama for example, is an ordinary OpenAI-compatible entry. In the TUI, the last row of `/providers` makes one: a name, the base URL and no key. In a `providers.json` it looks like this:
 
 ```json
 "OLLAMA": {
@@ -90,16 +95,20 @@ The level is checked against the model that will receive it:
 
 **Seeing the reasoning is a separate question.** Anthropic, and OpenAI-compatible providers that send it, stream the reasoning into the transcript. OpenAI's Chat Completions API returns none, and Google's thought summaries are not requested because they would be billed as extra output, so on those two the model still thinks and you see only the answer. `/thinking` and `tui.show_thinking` change the display, never the reasoning.
 
-A reply that was all reasoning, with no text and no tool call, is asked again once; a second one ends the turn with a notice. A tool call written inside the reasoning is never run.
+A reply that was all reasoning, with no text and no tool call, is asked again once; a second one ends the turn with a notice. So is a reply with nothing in it at all, no text, no reasoning and no tool call, which both shells show as `[empty reply: no text, no reasoning and no tool call]`. A tool call written inside the reasoning is never run.
 
 ## When a provider is slow or fails
 
 **A call that fails in a way that can pass is retried.** That covers a dropped connection, a timeout, a 408, 409, 429 or 5xx status, and an error sent inside a stream that had already started. `model_call_max_retries` (2) sets how many more tries a call gets, so three in all, and each retry is a warning on screen. The first waits `model_call_retry_base_delay_s` (3 seconds) and each later one twice as long. A server's `retry-after` can make a wait longer, up to 60 seconds. Nothing else retries: the provider SDKs are told not to. A ChatGPT plan's usage limit stops the turn and points you at the plan's page instead.
 
+**A request that brings back no reply is an error that says what came back**, never an empty turn: an answer that is not a stream and held no reply, a stream that delivered nothing, or a reply the provider withheld for its content. Something in front of the model can answer that way to what a thread holds, so the error says so, and it is not retried.
+
+**A model that refuses the output ceiling is sent what fits, once.** Every call asks for up to `max_tokens` (32,000) of output. A model capped lower, or a server whose window must hold the prompt and the ceiling together, may refuse that; when its error names the ceiling, the call is sent again with what fits, and a cap the model states is kept for the session. A reply the ceiling cut names the figure it was sent.
+
 **A call waits up to `model_call_read_timeout_s` (600 seconds) for each byte.** That is per read, not per answer, so a long answer that keeps arriving is never cut off. Ten minutes is long because a thinking model on a busy server can be silent for minutes before its first word. Lower it in `config.yaml` if your provider is never that slow; it takes effect at the next launch. The lookups for a model's context window and effort levels wait 30 seconds.
 
 **While a call waits, both shells say so.** The TUI's prompt border shows `waiting 4m12s` until the first byte, and `last byte 14s` once a stream has been quiet for ten seconds. The CLI prints `.. waiting 1m00s for the model` after a minute, then every five minutes.
 
-**A stop is never retried past.** Press **Escape** in the TUI, or **Ctrl+C** twice in the CLI. A call already waiting still has to come back or time out before the turn ends, but no further try is sent, and the turn ends as stopped with what it had drawn.
+**A stop is never retried past.** Press **Escape** in the TUI, or **Ctrl+C** twice in the CLI. A call already waiting still has to come back or time out before the turn ends, but no further try is sent, and the turn ends as stopped with what it had drawn. An OpenAI-compatible stream is closed the moment you stop, so the server is not left sending the rest of the answer.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [credential stores](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#two-credential-stores-deliberately-separate), [Reasoning effort](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#reasoning-effort) and [`providers.json` entries](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#providersjson-entries) sections are the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [credential stores](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#two-credential-stores-deliberately-separate), [Reasoning effort](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#reasoning-effort) and [Provider entries](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#provider-entries) sections are the reference.*

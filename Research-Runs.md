@@ -1,6 +1,6 @@
 # Research Runs
 
-Research mode answers one question with a ten-pass pipeline: it writes an answer, breaks it into claims, checks each claim against sources, critiques it, looks for what the answer assumed or left out, scores every claim by a fixed formula, and revises only the claims that came back flagged. This page covers running one, reading what it produces, what it does about sources it cannot read, and picking up one that stopped.
+Research mode answers one question with a ten-pass pipeline: it writes an answer, breaks it into claims, checks each claim against sources, critiques it, looks for what the answer assumed or left out, scores every claim by a fixed formula, and revises only the claims that came back flagged. This page covers running one, reading what it produces, what it does about sources it cannot read, picking up one that stopped, and comparing runs.
 
 ## Running one
 
@@ -19,6 +19,8 @@ In the TUI, type `/research <query>`. A run takes minutes. Flags go before the q
 | `--scout` | Run Pass 0 and Pass 1 only, and stop on the list of sources the draft could not read. See [Scouting first](#scouting-first). Refused with `--resume` |
 
 In the TUI the flags are written `/research --attended --grant=a,b <query>`. Without flags, `research.approval_mode`, `research.subagent_review` and `research.unattended` in `settings.json` apply, and an explicit `--attended` outranks a saved `research.unattended`. A run has no one at the keyboard for minutes at a time, so tools that need approval are hidden from it unless you attend it or grant them. `remember` and `spawn_subagent` can never be granted.
+
+**How you ask matters.** [ASKING.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/ASKING.md) says what the harness is good at and what it is not, the three things a question that works well names (the decision the answer will serve, where the literature it should read begins and ends, and what kind of answer would count), a worked example, and how to choose a model, effort and context window. In the TUI, `/research --help` (or `-h`) prints it in brief and starts no run.
 
 ## The passes
 
@@ -44,6 +46,8 @@ After Pass 1, and again after Pass 3a, a run that could not read some of its sou
 
 A pass whose answer is the wrong shape is sent back with the problem named, up to `max_json_retries` times (2), and if it is still wrong the run stops, saying which pass and which field. An empty answer from Pass 1 or the final synthesis is asked for again the same way.
 
+**A JSON answer the output ceiling cut off fails at once**, saying to raise `max_tokens` in `config.yaml` (32,000), rather than asking twice more for the same answer at the same size; a resumed pass asks once for the whole answer. **A number with no finite value earns nothing**: a source scored `NaN` or `Infinity` counts as unusable, and a critic's severity written that way is asked for again.
+
 ## Tiers and scores
 
 | Tier | Meaning |
@@ -56,7 +60,13 @@ A pass whose answer is the wrong shape is sent back with the problem named, up t
 
 For a factual claim the score is `0.5 × grounding + 0.35 × (1 − critic severity) − 0.15 per assumption flag`. A claim that is opinion, projection or definition has nothing to ground against, so it is capped at 0.65 and never reaches HIGH.
 
-**A grounding is worth what its sources are worth.** Each source's authority comes from its domain, from government and university registries at the top down to social media and content farms, and the model may move that by at most 0.15 with a stated reason. Its relevance to the claim is the model's estimate, or a measured similarity when you set an [embedder](#different-models-checking-each-other). A claim whose only support is a weak source lands LOW and goes back for revision. The quote the model relied on is looked for in the page the run actually fetched, so a fabricated citation shows as `quote_verified: false`.
+**A grounding is worth what its sources are worth.** Each source's authority comes from its domain, from government and university registries at the top down to social media and content farms, and the model may move that by at most 0.15 with a stated reason. Its relevance to the claim is the model's estimate, or a measured similarity when you set an [embedder](#different-models-checking-each-other). A claim whose only support is a weak source lands LOW and goes back for revision.
+
+**The quote is checked against the page.** The words the model says it relied on are looked for in everything the run fetched, all of every page and not only the parts the model read. `quote_verified: false` means the run holds the whole page and the words are not in it, which is a fabricated citation; `null` means there was nothing whole to check against, such as a search snippet, an abstract or the unread end of a very long document.
+
+**A run reads a page once.** A later pass that opens a page the run already fetched reads the run's own copy, which says how old it is and that nothing was sent. The model can ask for `fresh: true` when the page may have changed; if it did, both versions are kept, and a quote from either is found.
+
+**A claim can cite a file in your project.** The harness reads the cited file itself, whatever tool the model read it with, and checks the quote on your machine; the file's text is not written to `sources/` or sent to the embedder. A file the run wrote or changed while it ran is never evidence for anything. A file that was there before the run grounds a claim about the project itself, its code, configuration, data or plan; for a claim about the outside world (a law, a price, a study) it is context only, and the claim still needs an outside source. The claims view, the annotated draft and the claim graph say which each workspace citation is, and a project file is never on the list of sources the run asks you to supply.
 
 Every weight and threshold can be changed under `confidence` and `source_scoring` in `settings.json`; the README's [table of them](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-a-source-is-worth-and-how-close-it-actually-is) gives each default.
 
@@ -95,6 +105,7 @@ Every run writes `output/<run_id>/` in your project:
 | `report.md` | The final report: the synthesis, or the [annotated draft](#the-draft-with-its-checks-on-it) under `report_style: draft-first`. `report.pdf` too when the `pdf` extra is installed |
 | `00_plan.md`, `01_raw_response.md` | The plan and the first answer. In ensemble mode, `01_candidate_1.md`, `01_candidate_2.md` and so on |
 | `01_annotated_draft.md` | The first answer with each claim's id and tier marked where it was made, and an entry for each claim after it |
+| `claim_graph.html` | [What each claim rests on](#what-each-claim-rests-on), drawn with the sources beneath it |
 | `02_claims.json` to `06_revisions.json` | Each pass's own output: claims, grounding, critique, completeness, assumptions, scores, revisions |
 | `07_review.json` | The review's findings, when one ran |
 | `report_synthesis.md` | The synthesis, under `report_style: draft-first` only |
@@ -102,18 +113,21 @@ Every run writes `output/<run_id>/` in your project:
 | `supplied/` | Where you put the files the run could not fetch. See [Putting files in supplied/](#putting-files-in-supplied) |
 | `trace.md` | What happened, in order, with what each pass used |
 | `granted_calls.json` | Every call a grant approved |
+| `run_settings.json` | The settings the run started with and each resume's, refreshed when an attempt ends, failed ones included |
 | `pass_threads.json` | The id of each pass's conversation, which `--thread` can open |
 | `sources/` | What each cited page actually served, so a score can be checked after the fact |
 | `confidence_chart.svg` | The tiers as a chart |
 
-Set `persist_source_text: false` in `config.yaml` to keep the index of sources and drop their text. The report may quote the pages it fetched, which stay subject to their sites' terms, so quote, paraphrase and cite rather than republishing long passages.
+Set `persist_source_text: false` in `config.yaml` to keep the index of sources and drop their text. `report.pdf` is drawn without fetching anything the report names.
+
+**A run folder is more than its report.** `sources/` holds the text of every page the run retrieved, and `supplied/` the files you gave it, whole. Being allowed to fetch a page, and sending it to a model provider, does not make it yours to redistribute, so leave both folders out of anything you publish (or set `persist_source_text: false` before the run) unless you hold the rights. The report may quote the pages it fetched, which stay subject to their sites' terms, so quote, paraphrase and cite rather than republishing long passages. How `fetch_url` keeps to a site's `robots.txt` is under [Tool Permissions](Tool-Permissions#web-and-research-tools).
 
 ### The draft with its checks on it
 
-`01_annotated_draft.md` is the draft Pass 1 wrote, with each claim marked at the end of the sentence that made it: its id and its tier. After the draft comes an entry for every claim, in the order the draft made them: its score, what held it back, the rounds it took, what the critic found, what it rests on, and its sources. It is written in code, with no model call, and the synthesis in `report.md` opens with a link to it. Part of one, from a made-up run:
+`01_annotated_draft.md` is the draft Pass 1 wrote, with each claim marked at the end of the sentence that made it: its id and its tier. After the draft comes an entry for every claim, in the order the draft made them: its score, what held it back, the rounds it took, what the critic found, what it rests on, the claims it uses as premises and the lowest tier beneath them, and its sources. It is written in code, with no model call, and the synthesis in `report.md` opens with a link to it. Part of one, from a made-up run:
 
 ```markdown
-Sleep-deprived foragers signal the direction of food less precisely in their waggle dances. `c002 LOW`
+Sleep-deprived foragers signal the direction of food less precisely in their waggle dances. `c002 LOW` So a colony short of sleep finds food more slowly. `c003 MEDIUM`
 
 ---
 
@@ -127,11 +141,24 @@ Sleep-deprived foragers signal the direction of food less precisely in their wag
     - grounding: partial
     - rests on: "one laboratory colony stands for all foragers"
     - sources: <https://journal.example/articles/bee-sleep-2010> (not read: refused access (HTTP 403))
+- **c003 MEDIUM** (score 0.62, factual): "A colony short of sleep finds food more slowly."
+    - grounding: grounded
+    - premises: c002 LOW
+    - premise floor: LOW at c002; this claim is MEDIUM, above it
+    - sources: <https://example.org/colony-foraging>
 ```
 
 A claim whose wording cannot be found in the draft is listed at the end, under a count, rather than left out. In ensemble mode each candidate's draft is marked under its own heading. `01_raw_response.md` is the same draft without the marks.
 
 **To read the draft as the report**, set `report_style: draft-first` in `config.yaml`, or type `/config report_style draft-first` in the TUI. The annotated draft is then `report.md`, what both shells show when a run ends and what `/copy report` copies, and the synthesis is kept as `report_synthesis.md`.
+
+### What each claim rests on
+
+Pass 2 records, for each claim, the other claims it uses as premises. `claim_graph.html` draws them: the sources in the first column, each claim to the right of the claims it rests on, coloured by tier, and a source the run cited and could not read drawn dashed, with why. Click a claim to light everything beneath it and, fainter, what rests on it.
+
+**A claim tiered above the weakest claim anywhere beneath it is marked**, naming that claim, as `c003` is in the example above. `/claims` and the annotated draft say the same, and `02_claims.json` carries it as `premise_floor` and `rests_on_weaker`. It is shown, never scored: no tier is lowered for it, because the links are a model's reading of the draft and have not been measured. Claims that rest on each other in a circle are named, and no floor is taken through them.
+
+The page is drawn by code, with no model call. It opens offline, fetches nothing, and is dark unless you switch it to light. `report.md` and the annotated draft link to it.
 
 ## Sources it could not read
 
@@ -244,7 +271,7 @@ A model checking its own output brings its own blind spots to the inspection, so
 - **A critic model** (`/critic`, or `critic_model` in `config.yaml`) runs the grounding, critique and re-validation passes (3a, 3b and 6b) on a different model from the one that wrote the answer.
 - **An ensemble** (`ensemble_models` in `config.yaml`, with `ensemble_mode` on) writes Pass 1 once per listed model and pools the claims. Fewer than two different models is refused. A factual claim no more than half the candidates made is marked contested and goes through revision to be checked.
 - **An embedder** (`/embedder`) measures how closely each source matches its claim. Without one, the grounding model estimates it, and every run says so in its first trace line.
-- **Scholarly lookup** (`scholar_lookup: true` in `config.yaml`) scores a cited arXiv or DOI paper on its venue, its citations within its own field and year, and its authors, using OpenAlex. It is off by default, because it is the one network call the harness makes outside its tools.
+- **Scholarly lookup** (`scholar_lookup: true` in `config.yaml`) scores a cited arXiv or DOI paper on its venue, its citations within its own field and year, and its authors, using OpenAlex. It is off by default, because it is the one network call the harness makes outside its tools. Without a key it runs on OpenAlex's small daily budget (measured at $0.10 a day, about a thousand counting queries; each paper takes a few), and a free OpenAlex key in `OPENALEX_API_KEY`, in the environment or `.env`, raises that to $1. The key is sent only to OpenAlex, as a header and never in a URL. A DOI OpenAlex does not index is asked once and the lookup carries on, a rate limit is waited out as the server says, and once the day's budget is spent the run stops looking papers up and its trace says when it resets, at 00:00 UTC. Papers not looked up keep their domain's score.
 
 ## Having it review itself
 
@@ -271,8 +298,24 @@ In the TUI, `/research --resume <id>`, or bare `/research --resume` for a picker
 
 In the CLI, **Ctrl+C** stops a run. In the TUI, Escape stops a chat turn but not a research run; quitting the TUI ends it, and it can be resumed.
 
+## Comparing runs and checking the scoring
+
+Each run records the settings it started with, and each resume's, in the database: the models, the effort, the connected MCP tools and whether they ask, and any effort or output ceiling a provider made it change. Every command below reads runs stored on your machine.
+
+| CLI | TUI | What it shows |
+|---|---|---|
+| `--research-settings <run-id>` | `/research --settings <run-id>` | The settings a run recorded |
+| `--compare-runs <id> <id> [...]` | `/research --compare <id> <id> [...]` | How far completed runs of the same question, on matching settings, agree: claim overlap, tier agreement among matched claims, and the claims fewer than half of them found |
+| `--sweep-constants [run-id ...]` | `/research --sweep [run-id ...]` | How much the tiers depend on Pass 5's hand-set constants: each one moved alone by ±0.05, ±0.10 and ±0.15, the claims re-scored with Pass 5's own formula, and the tiers that change counted |
+| `--model-table` | `/research --models` | How each research setup (model, effort, critic, ensemble) has done in your runs: how many completed, where the others stopped, the JSON corrections they needed and the tokens they used |
+| `--study run <case-file>` | `/research --study run <case-file>` | A study: see below |
+
+**Comparing matches claims by meaning**, so it sends their text, redacted and with URL queries removed, to your embedder. When the runs recorded a different embedder, or none, both shells ask first, and a non-interactive CLI comparison needs `--allow-embedding`. `--min-similarity` changes the 0.85 cutoff, and `--same-config` compares runs whose settings history is incomplete when you know they used the same settings. The sweep and the model table send nothing anywhere. The project ships no table of models of its own, so none is recommended from anecdote.
+
+**A study puts your own questions to the pipeline and to one agent** given the same model, effort and research tools, capped at the tokens that question's pipeline run spent. `--study packet` writes a folder of the answers under random codes for a grader, with which answer came from where kept back; `--study grades` reads the filled-in grades; and `--study results` reports them by arm. Cases the case file holds out are left out until you pass `--held-out`, and each time you do is recorded. The case file is yours and stays outside the repository. [STUDIES.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/STUDIES.md) describes it, with an invented example.
+
 ## What a run costs
 
 There is no default spend ceiling. `max_token_budget` in `settings.json` caps each pass, not the whole run, so ten passes can bill up to ten times that figure. `/usage --run <id>` shows a stored run's figures pass by pass, and bare `/usage --run` lists the runs. See [Usage and Limits](Usage-and-Limits).
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [How the research pipeline works](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#how-the-research-pipeline-works) section is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [How the research pipeline works](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#how-the-research-pipeline-works) section is the reference.*

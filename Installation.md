@@ -39,7 +39,7 @@ When `~/.local/bin` is not on your PATH yet, the installer puts it there for the
 
 Running it again adds nothing twice. To leave PATH alone, set `VENASTINE_NO_MODIFY_PATH=1` or pass `--no-modify-path`. If another `venastine` (an npm install, say) comes first on your PATH, the installer names it and prints the new command's full path instead.
 
-Credentials and conversation state follow the same rules as an [npm install](#from-npm): keys in `~/.config/venastine/providers.json` unless the directory you are in has its own, and threads and memories in `~/.config/venastine/`.
+Credentials and conversation state follow the same rules as an [npm install](#from-npm): keys in one encrypted store, `~/.config/venastine/providers.db`, and threads and memories in `~/.config/venastine/`.
 
 ### Options
 
@@ -83,11 +83,11 @@ Your other state in `~/.config/venastine` (keys, settings, conversations and mem
 npm install -g @yahyahammad/venastine
 ```
 
-**npm handles the setup for you.** It delivers the harness as a folder of source, with no bundled binary, and Python still runs it, so the only thing you provide is an interpreter on PATH. The rest happens on first launch: the launcher finds a suitable Python, tells you which one and what it is about to install, and builds an isolated environment with the pinned dependencies once you agree, with uv when it is on your PATH. It asks every time it would install something, never installs during `npm install` itself, and refuses rather than proceeding when there is no terminal to ask in.
+**npm handles the setup for you.** It delivers the harness as a folder of source, with no bundled binary, and Python still runs it, so the only thing you provide is an interpreter on PATH. The rest happens on first launch: the launcher finds a suitable Python, tells you which one and what it is about to install, and builds an isolated environment with the pinned dependencies once you agree, with uv when it is on your PATH. It asks every time it would install something, never installs during `npm install` itself, and refuses rather than proceeding when there is no terminal to ask in. Two first launches at once do not both build it: the second says it is waiting, then uses what the first one built.
 
 Two things differ from a clone, both so that a command you run from anywhere behaves sensibly:
 
-- **Credentials** fall back to `~/.config/venastine/providers.json` when the directory you are in has no `providers.json` of its own. A local one still wins, so per-project keys keep working.
+- **Credentials** are in one encrypted store for your user, `~/.config/venastine/providers.db`, whatever directory you launch from. A `providers.json` in the launch folder or in `~/.config/venastine` is moved into it at the next launch (see [Models and Providers](Models-and-Providers#where-the-keys-live)).
 - **Conversation state** (`app.db` and the log) lives in `~/.config/venastine/`, so threads and memories follow you between directories. Research reports still land in `./output` beside the work that produced them, and the file tools' workspace stays in the current directory, because it is a permission boundary.
 
 **Updating keeps your settings.** `npm update -g @yahyahammad/venastine` replaces the package directory, `config.yaml` with it, so the launcher merges your own values back in before the harness starts and prints what it kept. Settings you never touched pick up the new version's defaults. A value the new version no longer accepts is dropped and named, rather than costing you the rest. The one case it cannot help with is an edit made after your last session and never launched before you updated.
@@ -129,14 +129,13 @@ This is the contributor route, and the one the README's examples assume (`python
 - `pip install -e ".[documents]"` adds `markitdown`, which lets the `read` tool convert PDF, DOCX, PPTX, XLSX and HTML files to Markdown. `read` is off by default (see [Tool Permissions](Tool-Permissions)).
 - `pip install -e ".[pdf]"` adds the PDF export of research reports.
 
-Then create the two credential files from their templates:
+Then create the tool-key file from its template:
 
 ```bash
-cp providers.json.example providers.json   # then add your model provider's API key
-cp .env.example .env                       # then fill in only the keys your tools need
+cp .env.example .env     # fill in only the keys your tools need
 ```
 
-They are kept apart on purpose: `providers.json` holds **model provider keys**, read by one module at model-call time, and `.env` holds **tool API keys** (a GitHub token, an NVD key), handed to code that talks to third parties. Both are gitignored. In the TUI, `/connect` writes `providers.json` for you (see [Getting Started](Getting-Started#connect-a-model)).
+`.env` holds **tool API keys** (a GitHub token, an NVD key, the OpenAlex key), handed to code that talks to third parties, and it is gitignored. **Model provider keys need no file**: `/connect` in the TUI saves them to the same encrypted store an installed copy uses, `~/.config/venastine/providers.db` (see [Getting Started](Getting-Started#connect-a-model)). They are kept apart from `.env` on purpose, read by one module at model-call time. A deployment or a CI job that hands the harness its keys in a plaintext file copies `providers.json.example` and names the copy with `AGENT_PROVIDERS_FILE`.
 
 To run the test suite, install `requirements-test.txt` too and run `pytest`. It is fully offline and needs no API keys.
 
@@ -150,4 +149,4 @@ It prints the installed version, the commit, the interpreter and the paths the h
 
 Next: **[Getting Started](Getting-Started)**.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Setup](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#setup) section is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [Setup](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#setup) section is the reference.*

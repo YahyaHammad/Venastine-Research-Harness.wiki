@@ -17,8 +17,9 @@ Launch it from your project folder, as [Getting Started](Getting-Started#run-it-
 | `--thread <id>` | Open that conversation, its history replayed first |
 | `--ref <id>` | Attach another conversation's summary as standing context. Repeatable, up to three |
 | `--trust-project` | Trust the project without asking, printing what it trusts |
+| `--preset <name>` | Write a [preset](Presets) into `config.yaml` and run on it; later launches keep it |
 
-The flags for one-off jobs are refused with `--tui`, and the error names the slash command to use inside instead: a research query or `--mode research` (`/research`), `--resume` (`/research --resume`), `--memories`, `--forget`, `--summary`, `--secrets`, and `--init` with its options (`/init`).
+The flags for one-off jobs are refused with `--tui`, and the error names the slash command to use inside instead: a research query or `--mode research` (`/research`), `--resume` (`/research --resume`), `--research-settings`, `--compare-runs`, `--sweep-constants`, `--model-table` and `--study` (`/research --settings`, `--compare`, `--sweep`, `--models` and `--study`), `--memories`, `--forget`, `--summary`, `--secrets`, and `--init` with its options (`/init`).
 
 ## Typing
 
@@ -34,7 +35,7 @@ The prompt's border shows the turn's time and an estimated `~tok/s`, and while t
 
 - **Escape stops the turn.** A tool call already running finishes first, and a model call already waiting has to come back before the turn ends, so the transcript says `stopping` at once.
 - **The box stays editable,** but a message sent before the turn ends is refused (`Still working`) and left in the box.
-- **The commands that spend money or switch models** (`/compact`, `/summary`, `/research`, `/init`, `/model`, `/critic`, `/embedder`, `/grill-me`) refuse until the turn ends.
+- **The commands that spend money, switch models or change providers** (`/compact`, `/summary`, `/research`, `/init`, `/model`, `/submodel`, `/critic`, `/embedder`, `/connect`, `/disconnect`, `/providers`, `/grill-me`) refuse until the turn ends.
 - **While the model waits on a background session,** you can send a message and it gets a turn of its own; see [Shell and Sandbox](Shell-and-Sandbox#background-sessions).
 
 ## Reading and copying
@@ -71,10 +72,11 @@ From the top, each part appearing once it has something to show:
 
 | Part | Shows |
 |---|---|
-| Badge | Any security setting weaker than the shipped default, such as a shell approval mode that asks less than `tiered`, for the whole session |
+| Preset | The [preset](Presets) this launch runs, `hardened`, `permissive` or `custom (from ...)`; hidden for the shipped default |
+| Badge | Any security setting weaker than the shipped default, such as a shell approval mode that asks less than `tiered`, a writable `.git` or a container protection turned off, for the whole session |
 | Agents | The active agent and subagents as a tree, running ones spinning, then the five most recent finished ones marked ☑ or ☒ |
 | Sessions | Running background sessions, then the five most recent finished ones, marked `☑` (exit 0), `☒` with the exit code, `killed`, `timed out` or `failed` |
-| Usage | `usage · ctx 40k/200k (fold 180k) · billed 118k`: the conversation's size against the model's window and the point where it is condensed, and what it has billed. See [Usage and Limits](Usage-and-Limits) |
+| Usage | `usage · ctx 40k/200k (fold 180k) · billed 118k`: the conversation's size against the model's window and the point where it is condensed, and what it has billed. `~` and `estimated` mark a size no call has measured yet, as right after a fold. See [Usage and Limits](Usage-and-Limits) |
 | Network | Each network meter you turned on, against its ceiling |
 | Todo | The checklist the model keeps, unless `tui.todo_position` in `settings.json` puts it at the `top` or `bottom` of the transcript |
 | Research | The passes of a running or finished run, a running tally of tiers, and at its foot the run's time, calls and tokens |
@@ -108,6 +110,6 @@ The remembered choices live in files of their own in `~/.config/venastine/`, nev
 
 ## Commands the CLI does not have
 
-The CLI has most commands. These are the TUI's alone: `/connect`, `/disconnect`, `/config`, `/copy`, `/critic`, `/embedder`, `/research`, `/init`, `/kill`, `/secrets`, `/theme`, `/thinking`, `/trigger`, `/window` and `/mentions`. The CLI's `/help` lists each one and where to find it instead, such as a launch flag. The CLI has one the TUI lacks, `/call`, which lists the conversation's tool calls and shows one in full, its answer to ctrl+clicking a tool line.
+The CLI has most commands. These are the TUI's alone: `/connect`, `/disconnect`, `/providers`, `/config`, `/copy`, `/critic`, `/embedder`, `/research`, `/init`, `/kill`, `/secrets`, `/theme`, `/thinking`, `/trigger`, `/window` and `/mentions`. The CLI's `/help` lists each one and where to find it instead, such as a launch flag. The CLI has one the TUI lacks, `/call`, which lists the conversation's tool calls and shows one in full, its answer to ctrl+clicking a tool line.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [The TUI](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#the-tui) section is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [The TUI](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#the-tui) section is the reference.*

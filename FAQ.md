@@ -6,6 +6,10 @@
 
 You launched it from the harness's own folder. The directory you launch from is the project, and the harness may not be its own project. `cd` to the folder you want to work in and launch from there, or name it with `AGENT_WORKSPACE=~/my-project`. See [Getting Started](Getting-Started#run-it-from-your-project-folder).
 
+### It refuses to start and says the workspace is my home folder, or a drive root
+
+The workspace is the folder you launch from, and the file tools and the shell work inside it without asking, so a launch from your home folder, a folder that contains it, a folder that contains `~/.config/venastine` (`~/.config`, say) or a drive root would put your SSH keys and every other project in the agent's reach. `cd` to the folder you want to work in, or set `workspace_dir` in `config.yaml` (or `AGENT_WORKSPACE`) to it.
+
 ### Which Python do I need?
 
 Python 3.11 or newer, with its `venv` module, for every install. The npm, yarn, bun and pnpm routes also need Node.js 18 or newer for the launcher. An older Python is refused at install time.
@@ -14,11 +18,21 @@ Python 3.11 or newer, with its `venv` module, for every install. The npm, yarn, 
 
 An unknown key in `settings.json` stops the harness on purpose, naming the file and the key, so a typo never reads as a setting. Fix the spelling, or check the [list of every key](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#every-settingsjson-key).
 
-Five well-formed keys are refused by name, with a reason, because a project's `settings.json` outranks yours and a cloned repository must not be able to set them: `shell_approval_mode`, `ensemble_models`, `critic_model`, `embedder_model` and `research.granted_tools`. Set the first four in `config.yaml` (or with `/critic` and `/embedder`). Grants exist only as per-run flags.
+Six well-formed keys are refused by name, with a reason, because a project's `settings.json` outranks yours and a cloned repository must not be able to set them: `shell_approval_mode`, `ensemble_models`, `critic_model`, `embedder_model`, `research.granted_tools` and `preset`. Set the first four in `config.yaml` (or with `/critic` and `/embedder`). Grants exist only as per-run flags, and a preset is picked with `--preset` or `/config preset`.
 
 ### Every model call fails
 
-No provider key is set up yet, and both shells say so at launch. In the TUI, run `/connect`; otherwise add the key to `providers.json`. See [Getting Started](Getting-Started#connect-a-model).
+No provider key is set up yet, and both shells say so at launch. In the TUI, run `/connect`, or `/providers` to add an entry; both save to the encrypted provider store, which the CLI reads too. To use a plaintext file instead, name it with `AGENT_PROVIDERS_FILE`. See [Getting Started](Getting-Started#connect-a-model).
+
+If the launch said the provider store could not be opened, the keys are there but locked for this session: see the next question.
+
+### It asks for a provider store passphrase at every launch
+
+No OS keystore answered when the store was made, as on a headless Linux box or some WSL setups, so the store's key is kept under the passphrase you chose and each launch asks for it. Where nobody can type it, as in a piped or scheduled run, the store stays shut for that session; name a plaintext `providers.json` with `AGENT_PROVIDERS_FILE` for such a run. See [Models and Providers](Models-and-Providers#where-the-keys-live).
+
+### A turn ends with an error saying something in front of the model sent this
+
+The provider's side answered without a reply: a body that was not a stream, a stream with nothing in it, or a reply withheld for its content. A filter in front of a model can answer that way to something the conversation holds, such as a pasted file, and then it answers every later turn the same way, so the error says so and the call is not retried. Start a new conversation without that content, or use another provider. See [Models and Providers](Models-and-Providers#when-a-provider-is-slow-or-fails).
 
 ### My local server answers `404 page not found`
 
@@ -41,14 +55,22 @@ A model that cannot reason may refuse the effort level the harness sends. On an 
 ### I turned a tool on and nothing changed
 
 - **Relaunch.** `config.yaml` is read once, at startup.
-- **`view_image`** is offered only when the provider is marked `accepts_images` in `providers.json`, and never in a research pass.
+- **`view_image`** is offered only when the provider's entry is marked `accepts_images`, and never in a research pass.
 - **`shell`** refuses any command that may run code until Docker or Podman is running, unless you enable the weaker fallback. See [Shell and Sandbox](Shell-and-Sandbox#turning-it-on).
 - **An active agent** may leave the tool out of its `allowed_tools`. `/agent default` goes back to no agent.
 - **A piped CLI run** cannot ask you anything, so tools that need approval are hidden from it entirely.
 
 ### The file tools ask about every file in my project
 
-They run without asking only inside the *workspace*, which by default is the `workspace` folder in the directory you launched from. Everything else asks, including the rest of your project. To let them work across the project without a prompt per file, launch with `AGENT_WORKSPACE` set to the project folder, knowing that the model can then change any file there without asking. A path through a `.venastine` folder is always refused.
+They run without asking only inside the *workspace*, which by default is the folder you launched from. If they ask about every file in your project, the workspace has been moved: `AGENT_WORKSPACE`, or `workspace_dir` in `config.yaml`, names another folder, such as a `./workspace` subfolder made for the agent. Everything outside the workspace asks. A path through a `.venastine` folder is always refused, and a `write` or `edit` under `.git` is refused unless `allow_git_writes` is on.
+
+### A `git commit` in the sandbox fails, or a tool cannot write `.git`
+
+The project's `.git` is read-only to the agent, in the container and for the file tools, because git runs hooks from it on your machine at your next commit. Commit from your own terminal, or set `allow_git_writes: true` in `config.yaml` to lift it; the badge then says so. See [Shell and Sandbox](Shell-and-Sandbox#where-commands-run).
+
+### `fetch_url` refuses a page, naming `robots.txt`
+
+The site's `robots.txt` disallows that page for this harness or for every crawler, and `fetch_url` keeps to it. A site whose `robots.txt` answers with a server error, or not at all, is refused for a minute. `respect_robots_txt: false` in `config.yaml` turns the check off; the site's other terms still apply.
 
 ### A shell command with a Windows path fails
 
@@ -92,6 +114,10 @@ Work through the [checklist](Writing-Agents-and-Skills#checklist-when-a-file-doe
 
 ## Research runs
 
+### How should I ask it a research question, and on which model?
+
+[ASKING.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/ASKING.md) is the guide: what the harness is good at, what a question that works well names, a worked example, and how to choose a model, effort and context window. `/research --help` prints it in brief. The project ships no table recommending models; `--model-table` (or `/research --models`) shows how each setup has done in the runs on your machine. See [Research Runs](Research-Runs#comparing-runs-and-checking-the-scoring).
+
 ### Can I cap what a research run costs?
 
 There is no default spend ceiling. `max_token_budget` in `settings.json` caps the tokens billed by each chat turn, each research pass and each `/init`, so a ten-pass run can bill up to ten times that figure. Spending limits set at your provider are the stronger control: they see the same bill and cannot be skipped by a code path.
@@ -129,4 +155,4 @@ You scrolled up, so it stays where you put it. Its bottom border counts the new 
 - **A bug, a missing feature, or a doc that is wrong:** [open an issue](https://github.com/YahyaHammad/Venastine-Research-Harness/issues/new/choose).
 - **A security vulnerability:** never in a public issue. Report it privately, as [SECURITY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/SECURITY.md) describes.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). Where this page and the README disagree, the README is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). Where this page and the README disagree, the README is the reference.*

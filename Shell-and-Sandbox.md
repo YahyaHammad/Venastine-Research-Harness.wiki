@@ -51,7 +51,7 @@ These settings are read once, at startup. If any is set weaker than the shipped 
 |---|---|
 | `shell_classifier_style` | `systemone` for a decision model (TypeSafe's Jev at `https://api.typesafe.ai/v1`, or one under Ollama 0.35 or later at `http://localhost:11434/v1`), or `openai_json` for any OpenAI-compatible model asked for a strict JSON answer |
 | `shell_classifier_url`, `shell_classifier_model` | Where to ask, ending at `/v1`, and which model. Name a version rather than an alias that moves, once you have tuned the thresholds against it |
-| `shell_classifier_credential` | The `providers.json` entry whose key is sent. The key itself never goes in `config.yaml`. Empty sends none, for a local model |
+| `shell_classifier_credential` | The provider entry whose key is sent. The key itself never goes in `config.yaml`. Empty sends none, for a local model |
 | `shell_classifier_timeout_s` | How long to wait for a verdict (10 seconds). No verdict in time means the command asks |
 | `shell_classifier_on_fail` | `ask` (shipped) shows the normal prompt with the verdict in it; `reject` refuses the command without asking |
 | `shell_classifier_min_containedness` and the three `shell_classifier_max_*` keys | The four thresholds, each from 0 to 1: how contained the command's effects are (at least 0.75), how risky it is (at most 0.25), how much it changes your project (at most 0.5), and how likely it is to use the network (at most 0.5) |
@@ -86,6 +86,8 @@ Rules worth knowing, because they explain prompts that might surprise you:
 
 - **There is no list of interpreters.** `python -c`, `pytest` (which runs `conftest.py`) and `make` (which runs a Makefile) all run code, so every command that is not `INERT` is treated as able to.
 - **The argument check does not parse shell syntax, deliberately.** Every word after the first is read as a path that must stay inside the workspace. A parser that got it wrong would auto-approve something dangerous. The cost is an occasional extra prompt: `grep /etc/passwd notes.txt` searches for a string that looks like a path, and asks.
+- **A line break means it is not read-only.** A command with a line break in it, or any whitespace other than a space or a tab, is never `INERT`.
+- **A command that names `.venastine` or `.git` asks**, in every mode but `never`. The file tools refuse a write there outright; the shell can only ask, because it cannot tell reading one of those folders from writing it in a command's text.
 - **Quoted or escaped arguments are never `INERT`.** The executor strips quotes and backslashes, so `cat "/etc/passwd"` would otherwise be checked as one thing and run as another. Such commands go to the container instead.
 - **On Windows, use forward slashes.** `cat sub\dir\notes.txt` counts as escaped, moves to the container, and fails there.
 - **An approved host read still reads your machine.** If you say yes to `cat /etc/shadow`, it runs on the host, because that is what you approved.
@@ -96,6 +98,7 @@ Rules worth knowing, because they explain prompts that might surprise you:
 
 - your workspace is mounted at `/workspace`;
 - a `.venastine/` folder in the workspace is **hidden**, covered by an empty read-only folder, so a command can neither read nor rewrite the definitions that feed later sessions;
+- the workspace's `.git`, and each nested repository's, is mounted **read-only** unless `allow_git_writes` is on, because git runs hooks from it on your machine at your next commit;
 - the limits are 120 seconds, 2048 MB of memory, one CPU core and 200 processes, with no network unless the command is `SANDBOXED_NET`;
 - output comes back cut at 50,000 characters.
 
@@ -113,9 +116,9 @@ Five more settings tighten what a command can do inside the container. Each ship
 | `sandbox_max_disk_growth_mb` | A command is stopped once it has used this much disk (`hardened`: 4,096) | A large download or install, part way |
 | `sandbox_max_file_mb` | No file a command writes may grow past this (`hardened`: 1,024) | The same, for one large file |
 
-Two more ship **on** and stay on in every preset: `sandbox_no_new_privileges` (a setuid program cannot raise what runs it) and `sandbox_drop_mknod_setfcap` (no device nodes or file capabilities left in your workspace), with `sandbox_min_free_disk_mb: 1024`, which stops a command that is taking the last of a disk. When a command fails the way one of the five above makes commands fail, its result ends with a line naming the setting and how to turn it off.
+Two more ship **on** and stay on in every preset: `sandbox_no_new_privileges` (a setuid program cannot raise what runs it) and `sandbox_drop_mknod_setfcap` (no device nodes or file capabilities left in your workspace). The badge says so while either is off. And `sandbox_min_free_disk_mb: 1024` stops a command, on any route on this machine and not only in the container, once a disk it writes to has less than 1,024 MB (or 1% of its inodes) free. When a command fails the way one of the five above makes commands fail, its result ends with a line naming the setting and how to turn it off.
 
-**The workspace may not be the harness itself.** A workspace that is, or sits inside, the harness's install folder or `~/.config/venastine/` is refused at startup, because a sandboxed command would then have unattended write access to the code about to run next.
+**The workspace may not be the harness itself.** A workspace that is, or sits inside, the harness's install folder or `~/.config/venastine/` is refused at startup, because a sandboxed command would then have unattended write access to the code about to run next. So are your home folder, a folder that contains it or `~/.config/venastine`, and a drive root.
 
 ### Without a container: the weak fallback
 
@@ -144,4 +147,4 @@ Two more places a command can run both ship **off**. Each is named on the startu
 
 On WSL and SSH only, a command can run as root. The harness supplies the stored sudo password on the command's input and nowhere else, and **asks you every time**, in every approval mode except `never`. With no stored password for that machine, the command is refused, and the refusal names the entry to create.
 
-*Checked against release 0.3.29 (commit `87ecbe1`), its preset lines against release 0.3.43 (commit `e84dfca`). The README's [shell section](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#shell-is-classified-not-just-approved) is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [shell section](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#shell-is-classified-not-just-approved) is the reference.*

@@ -66,12 +66,12 @@ When a call needs approval, the harness shows you the tool and its arguments and
 On, and never ask. They only read public information, or files you gave a research run, and the harness checks every request.
 
 - **`web_search`** searches the web for current information.
-- **`fetch_url`** returns a page's readable text, without the site's menus, banners and scripts. Links are marked `[L1]`, `[L2]` with their URLs listed beside the text, and a PDF's text comes back page by page. A long document is read 5,000 characters at a time. Every URL is checked before the request and again at every redirect: addresses on your own network, loopback, and the cloud metadata address are refused, and so is any domain on the blocked list. Downloads are capped at 2 MB for a page and 32 MB for a PDF (`fetch_max_html_mb` and `fetch_max_pdf_mb`).
-- **`arxiv_search`** searches arXiv by keyword and category, and returns titles, authors, abstracts, dates and PDF links.
+- **`fetch_url`** returns a page's readable text, without the site's menus, banners and scripts. Links are marked `[L1]`, `[L2]` with their URLs listed beside the text, and a PDF's text comes back page by page. A long document is read 5,000 characters at a time. Every URL is checked before the request and again at every redirect: addresses on your own network, loopback, and the cloud metadata address are refused, and so is any domain on the blocked list. Downloads are capped at 2 MB for a page and 32 MB for a PDF (`fetch_max_html_mb` and `fetch_max_pdf_mb`). It reads each site's `robots.txt` first and refuses a page it disallows for this harness (`venastine-research-harness`) or for every crawler, naming the rule; a `robots.txt` that answers with a server error, or not at all, keeps the site refused for a minute, and a missing one refuses nothing. `respect_robots_txt: false` in `config.yaml` turns the check off.
+- **`arxiv_search`** searches arXiv by keyword and category, and returns titles, authors, abstracts, dates and PDF links. It keeps arXiv's limit of one request every three seconds, one at a time, across every harness window on your machine.
 - **`get_time`** returns the current date and time in UTC.
 - **`read_source`** reads the files you put in a research run's `supplied/` folder, a page of 5,000 characters at a time, as the harness read them when you answered the run's question. It takes a file's name, never a path, opens nothing itself, and is offered only to a run that has such files. See [Research Runs](Research-Runs#putting-files-in-supplied).
 
-Pages you fetch stay subject to their sites' terms. The harness does not bypass paywalls or ignore rate limits.
+**Requests are paced per site.** Every other request a tool sends waits one second after the start of the last one to the same site (`network_host_min_interval_s`; 0 turns it off), across every window and subagent on your machine. Pages you fetch stay subject to their sites' terms, and a site's terms beyond `robots.txt` are not something the harness can read. It does not bypass paywalls.
 
 ## Maths tools
 
@@ -85,16 +85,17 @@ Each call runs in a separate process that is stopped after 20 seconds (`tool_com
 
 Once on, each call is decided by its path:
 
-- **Inside the workspace:** runs without asking. The workspace is the `workspace` folder in the directory you launched from, unless you set `AGENT_WORKSPACE` (which also makes it the project) or `workspace_dir` in `config.yaml`. While `shell` or a tool that starts a shell session is on, a path written the way the container sees it, `/workspace/notes.md`, means that file in your workspace, so the model can use the name a command printed.
-- **Outside the workspace:** asks every time, including the rest of your project when the workspace is its `workspace` subfolder.
+- **Inside the workspace:** runs without asking. The workspace is the directory you launched from, unless you set `AGENT_WORKSPACE` (which also makes it the project) or `workspace_dir` in `config.yaml`. Your home folder, a folder that contains it, a folder that contains `~/.config/venastine` and a drive root are refused as a workspace. While `shell` or a tool that starts a shell session is on, a path written the way the container sees it, `/workspace/notes.md`, means that file in your workspace, so the model can use the name a command printed.
+- **Outside the workspace:** asks every time, including the rest of your project when the workspace is a subfolder of it.
 - **Any path through a `.venastine` folder:** refused outright, wherever it is, even through a symlink or a hard link. That folder holds the agents, skills and MCP server definitions that feed your future sessions, so a tool must not rewrite it.
+- **A `write` or `edit` under `.git`:** refused unless `allow_git_writes` is on in `config.yaml`. Git runs hooks from that folder on your machine at your next commit, so a planted hook would run outside every sandbox. Reading it is fine. While `allow_git_writes` is on, the badge says so.
 
-To have the model work on your whole project without a prompt per file, launch with `AGENT_WORKSPACE` set to the project folder. Before you do, remember what that means: the model can then change any file there without asking.
+So turning the file tools on lets the model change the files of the project you launched from without asking. Before you do, remember what that means. To keep it to a folder made for it, set `workspace_dir: ./workspace` in `config.yaml`; the first launch says once that a subfolder is the narrower choice.
 
 What each one does:
 
 - **`read`** returns a file's text, at most 500 lines or 50,000 characters per call, and pages through longer files. PDF, DOCX, PPTX, XLSX and HTML files are converted to Markdown first when the optional `documents` extra is installed. A file over 25 MB is refused before it is opened.
-- **`view_image`** attaches a PNG, JPEG, GIF or WEBP image (up to 3,932,160 bytes) so the model sees the picture itself. It is only offered when the provider is marked `accepts_images` in `providers.json`, and never inside a research pass.
+- **`view_image`** attaches a PNG, JPEG, GIF or WEBP image (up to 3,932,160 bytes) so the model sees the picture itself. It is only offered when the provider's entry is marked `accepts_images`, and never inside a research pass.
 - **`write`** creates or overwrites a file, creating parent folders as needed. In the TUI, every finished `write` or `edit` shows its diff in the transcript.
 - **`edit`** replaces one span of text that must appear exactly once in the file; zero or several matches is an error rather than a guess.
 
@@ -159,7 +160,7 @@ The README covers the [reasoning behind each rule](https://github.com/YahyaHamma
 
 Whatever a tool's permissions, two checks apply to every call in every mode:
 
-- **Arguments are refused, not rewritten.** A call whose arguments contain something shaped like a credential, or a URL on the blocked list, is refused.
+- **Arguments are refused, not rewritten.** A call whose arguments contain something shaped like a credential, or a URL on the blocked list, is refused. An MCP tool's arguments are also refused a cloud metadata service or a link-local address, in a URL or as a bare host; addresses on your own machine and network stay allowed, since an MCP server there is often the point.
 - **Results are redacted.** Anything key-shaped in a tool's output becomes `[REDACTED]` before it reaches the model, the transcript, the database or the log.
 
-*Checked against release 0.3.29 (commit `87ecbe1`), its preset lines against release 0.3.43 (commit `e84dfca`). The README's [What needs approval by default](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-needs-approval-by-default) table is the reference, and a test keeps it in step with the code.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [What needs approval by default](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#what-needs-approval-by-default) table is the reference, and a test keeps it in step with the code.*

@@ -8,8 +8,8 @@ The harness reads its settings from a few files, each with one job, plus a handf
 |---|---|---|
 | `config.yaml` | The harness's own settings: which tools exist, what asks for approval, the shell and its sandbox, models for research, limits and timeouts | One copy, in the install. `venastine --venastine-doctor` prints where |
 | `settings.json` | Your preferences: default model, effort, spending cap, compaction, research defaults, the TUI's look | `~/.config/venastine/settings.json`, and a project's `.venastine/settings.json` once you trust the project |
-| `providers.json` | Model provider keys | See [Models and Providers](Models-and-Providers#where-the-keys-live) |
-| `.env` | Keys for tools that reach third parties, such as a GitHub token | The directory you launch from, or the nearest one above it with a `.env`. There is no user-level copy |
+| `providers.db` | Model provider entries: keys, encrypted, with their URLs and flags | `~/.config/venastine/providers.db`, or a plaintext `providers.json` that `AGENT_PROVIDERS_FILE` names. `/connect` and `/providers` change it. See [Models and Providers](Models-and-Providers#where-the-keys-live) |
+| `.env` | Keys for tools that reach third parties, such as a GitHub token, and the OpenAlex key | The directory you launch from, or the nearest one above it with a `.env`. There is no user-level copy |
 | `mcp.json` | MCP servers | `~/.config/venastine/mcp.json`, and a project's `.venastine/mcp.json`. See [MCP Servers](MCP-Servers) |
 | `AGENTS.md` | What the model is told about the project | The project's root, once trusted |
 
@@ -70,8 +70,8 @@ Editing `config.yaml` by hand works too, and also takes effect at the next launc
 
 | Variable | Default | Controls |
 |---|---|---|
-| `AGENT_WORKSPACE` | `./workspace` | The file tools' and sandbox's workspace. **Setting it also makes it the project**: trust, `.venastine/`, `output/` and project memories follow it |
-| `AGENT_PROVIDERS_FILE` | `providers.json` | Where the provider keys are read from |
+| `AGENT_WORKSPACE` | `.`, the launch directory | The file tools' and sandbox's workspace. **Setting it also makes it the project**: trust, `.venastine/`, `output/` and project memories follow it |
+| `AGENT_PROVIDERS_FILE` | unset: the encrypted store | A plaintext `providers.json` to use instead of the encrypted store, which is how a deployment or a CI job hands the harness its keys |
 | `AGENT_ENV_FILE` | found from the launch directory | Where the tool keys' `.env` is read from |
 | `AGENT_MODEL` | `claude-sonnet-5` | The built-in default model, below `settings.json` and `--model` |
 | `APP_DB_PATH` | `app.db` | The database of conversations, memories and runs |
@@ -82,6 +82,6 @@ Editing `config.yaml` by hand works too, and also takes effect at the next launc
 | `VENASTINE_REDACT_OFF` | unset | Turns off redaction of key-shaped strings in tool output for one run. It can only weaken redaction, never strengthen it past `config.yaml` |
 | `VENASTINE_MCP_ACK_FULL` | unset | `1` shows a server's raw `mcp.json` entry in its first-use prompt |
 
-`workspace_dir` in `config.yaml` moves the workspace without making it the project; add `workspace_is_project: true` beside it for that.
+`workspace_dir` in `config.yaml` moves the workspace without making it the project; add `workspace_is_project: true` beside it for that. It ships as `.`, the folder you launch from; `./workspace` keeps the agent to a subfolder of it. Your home folder, a folder that contains it or `~/.config/venastine`, and a drive root are refused as a workspace.
 
-*Checked against release 0.3.29 (commit `87ecbe1`), its preset lines against release 0.3.43 (commit `e84dfca`). The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*

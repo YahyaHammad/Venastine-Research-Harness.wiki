@@ -42,7 +42,7 @@ The format is the one Claude Code uses, and keys the harness does not recognise 
 | `autoApprove` (or `auto_approve`) | both | Skip the per-call approval for this server's tools. It must be a real JSON `true`; the string `"false"` warns and stays gated |
 | `disabled` | both | Load nothing from this entry |
 
-A server that fails to connect is named and skipped. It never stops the harness.
+**Every server connects at once**, so startup waits for the slowest one rather than for all of them in turn. Each has 20 seconds to connect and to list its tools. A server that fails to connect is named and skipped, and it never stops the harness. One that connects but cannot list its tools is closed at once, naming the step that failed. Servers that never answer at all are given up on after 55 seconds, and the ones that connected stay usable. At quit, closing them keeps within `teardown_budget_s` (10 seconds), and a server still running then is named in a warning.
 
 ## What you are asked, and when
 
@@ -67,6 +67,7 @@ A grant covers that one run and is never saved. One budget of 150 granted calls 
 
 - **In an agent:** list only the MCP tools it needs in its `allowed_tools`, such as `mcp__files__search`. See [Writing Agents and Skills](Writing-Agents-and-Skills#agent-fields).
 - **Network use:** MCP servers reached over HTTP can be given their own ceiling on a metered connection, in `config.yaml`. `/network` shows the meters. Local stdio servers are not counted.
-- **Output:** anything key-shaped in a server's result is redacted before it reaches the model, however deeply it is nested in the server's JSON.
+- **Arguments:** a call is refused when its arguments carry something shaped like a credential, a blocked URL, or a cloud metadata service or link-local address, in a URL or as a bare host. Addresses on your own machine and network stay allowed, since an MCP server there is often the point.
+- **Output:** anything key-shaped in a server's result is redacted before it reaches the model, however deeply it is nested in the server's JSON. The names of an object's keys are not rewritten, since a tool or server declared them, so a credential a server sent back *as* a key would get through.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [MCP servers](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#mcp-servers) section is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [MCP servers](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#mcp-servers) section is the reference.*

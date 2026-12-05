@@ -22,7 +22,7 @@ Each conversation is a *thread* with an id. They are kept in the harness's datab
 
 As a thread grows, older turns are summarised so the model's prompt stays inside its context window. **The stored conversation is never edited**: the summaries are what the model sees, and the full history is always kept.
 
-**When it happens depends on the thread.** A chat condenses when its prompt reaches 90% of the model's context window. On a window under about 160,000 tokens it leaves more room than that, 16,000 tokens or a quarter of the window, whichever is less, so one large file read cannot overflow it. Research passes and subagents condense only at a hard limit just under the window, because spending a model call on that judgement mid-run is not worth it. You are warned shortly before a chat condenses, with room to pin something first.
+**When it happens depends on the thread.** A chat condenses when its prompt reaches 90% of the model's context window. On a window under about 160,000 tokens it leaves more room than that, 16,000 tokens or a quarter of the window, whichever is less, so one large file read cannot overflow it. Research passes and subagents condense only at a hard limit just under the window, because spending a model call on that judgement mid-run is not worth it. You are warned shortly before a chat condenses, with room to pin something first. When it has condensed, its line says about how large the thread now is, and the TUI's context figure follows at once, marked as an estimate until the next call measures it. Two windows open on the same conversation can both condense it without either one moving its summary back.
 
 | To | Use |
 |---|---|
@@ -63,4 +63,4 @@ A memory is deleted by its id, never by matching text, so one command can never 
 
 The [privacy page](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/PRIVACY.md) lists everything the harness stores and how to delete each part.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Long conversations condense themselves](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#long-conversations-condense-themselves) and [Durable memory](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#durable-memory) sections are the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [Long conversations condense themselves](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#long-conversations-condense-themselves) and [Durable memory](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#durable-memory) sections are the reference.*

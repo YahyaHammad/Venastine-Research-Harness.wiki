@@ -10,7 +10,7 @@ The harness counts the tokens your providers report and shows them as it goes, b
 usage · ctx 40k/200k (fold 180k) · billed 118k
 ```
 
-- **`ctx`** is the size of the conversation's last prompt, against the model's context window, and `fold` is where it will be [condensed](Conversations-and-Memory#how-long-conversations-are-condensed). A `*` after it means you set it this session with `/trigger`.
+- **`ctx`** is the size of the conversation's last prompt, against the model's context window, and `fold` is where it will be [condensed](Conversations-and-Memory#how-long-conversations-are-condensed). A `*` after it means you set it this session with `/trigger`. Right after a fold, or after a call whose provider reported no usage, no call has measured the size yet, so the line shows an estimate and says so until the next call does: `ctx ~32k/200k (fold 180k), estimated`.
 - **`billed`** is what the conversation has billed since you opened it: every step's input and output added up.
 
 **`billed` grows much faster than `ctx`**, and that is correct. The whole prompt is sent again, and billed again, on every step of a turn that uses tools, so a turn of ten steps bills its prompt ten times. `billed` is a bill, not a size.
@@ -45,10 +45,10 @@ A turn or pass ends early for one of three reasons:
 | Stop reason | When |
 |---|---|
 | `complete` | The model answered without calling another tool |
-| `max_steps_reached` | It took 50 steps (`max_iterations` in `config.yaml`), or the number an agent's own `max_steps` sets, which can be higher or lower |
+| `max_steps_reached` | It took 100 steps (`max_iterations` in `config.yaml`), or the number an agent's own `max_steps` sets, which can be higher or lower |
 | `token_budget_exceeded` | Only with `max_token_budget` set: the run's billed tokens passed it |
 
-The CLI names the figures behind an early stop, the tokens billed and the conversation's size, so a spending stop is not mistaken for a size problem. `max_tokens` in `config.yaml` (16,000) is a different thing: the most one model call may write, thinking included on current Anthropic models.
+The CLI names the figures behind an early stop, the tokens billed and the conversation's size, so a spending stop is not mistaken for a size problem. `max_tokens` in `config.yaml` (32,000) is a different thing: the most one model call may write, thinking included on current Anthropic models. A model that refuses that much is sent what fits, once (see [Models and Providers](Models-and-Providers#when-a-provider-is-slow-or-fails)), and a reply the ceiling cut says so, naming the figure it was sent.
 
 ## Network limits
 
@@ -67,10 +67,13 @@ Each ceiling is in decimal megabytes and covers both directions. Each meter is t
 
 | Ceiling | Default | Key in `config.yaml` |
 |---|---|---|
-| Steps in one turn or pass | 50 | `max_iterations` |
+| Steps in one turn or pass | 100 | `max_iterations` |
+| Output of one model call | 32,000 tokens | `max_tokens` |
 | Time for one maths tool call | 20 seconds | `tool_compute_timeout_s` |
 | Waiting for a model's next byte | 600 seconds | `model_call_read_timeout_s` |
 | Retries of a failed model call | 2, so 3 tries | `model_call_max_retries` |
+| Time between the starts of two requests a tool sends to one site | 1 second | `network_host_min_interval_s` |
+| Free space a command leaves on a disk it writes to | 1,024 MB | `sandbox_min_free_disk_mb` |
 | Subagent nesting | 2 deep | `subagent_max_depth` |
 | Subagents from one response at once | 3 | `subagent_max_parallel` |
 | Background sessions at once | 4 | `shell_session_max_live` |
@@ -82,4 +85,4 @@ Each ceiling is in decimal megabytes and covers both directions. Each meter is t
 
 [Models and Providers](Models-and-Providers#when-a-provider-is-slow-or-fails) explains the timeout and the retries.
 
-*Checked against release 0.3.29 (commit `87ecbe1`). The README's [Budgets and stop conditions](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#budgets-and-stop-conditions) section is the reference.*
+*Checked against release 0.3.43 (commit `e84dfca`). The README's [Budgets and stop conditions](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#budgets-and-stop-conditions) section is the reference.*
