@@ -14,6 +14,7 @@
 **Tools and permissions**
 - [Tool Permissions](Tool-Permissions)
 - [Shell and Sandbox](Shell-and-Sandbox)
+- [Presets](Presets)
 - [MCP Servers](MCP-Servers)
 
 **Making it yours**

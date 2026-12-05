@@ -21,6 +21,8 @@ That gives the model `shell`, which runs one command and returns its output. Fou
 
 `shell_sessions`, `shell_output` and `shell_kill`, which list, read and stop this conversation's sessions, are already on. The change applies at the next launch.
 
+**Or use a preset.** `--preset permissive` turns on `shell` and all four session tools, with `read`, `write`, `edit` and `view_image`, and sets `shell_approval_mode: contained`; the insecure fallback stays off. `--preset hardened` leaves the shell off but, once you turn it on, makes every command ask and tightens the container. See [Presets](Presets).
+
 **Install Docker or Podman as well.** Commands that may run code go to a container, and without a container runtime they are refused, with a message saying how to fix it. Only read-only commands run without one, on your machine.
 
 ## Approval modes
@@ -39,7 +41,7 @@ That gives the model `shell`, which runs one command and returns its output. Fou
 
 `shell_approval_mode` is **refused in a project's `.venastine/settings.json`**, by name: a project's settings outrank your own, and a cloned repository must not be able to set this. An agent can still *add* approval to commands the mode would run unasked, but it can never wave one past the mode. An unknown mode stops the harness at startup rather than guessing, because one guess asks about everything and the other about nothing.
 
-These settings are read once, at startup. If any is set weaker than the shipped default, the harness says so at launch, in the log, and as a badge in the TUI for the whole session.
+These settings are read once, at startup. If any is set weaker than the shipped default, the harness says so at launch, in the log, and as a badge in the TUI for the whole session. The `hardened` preset sets `always`, and `permissive` sets `contained`.
 
 ### A decision model: `classified`
 
@@ -93,11 +95,25 @@ Rules worth knowing, because they explain prompts that might surprise you:
 **The container comes from Docker, or from Podman when Docker cannot run one.** Podman is used only when it can enforce the limits below; a rootless Podman that silently ignores them is refused, and the reason is shown. Inside the container:
 
 - your workspace is mounted at `/workspace`;
-- a `.venastine/` folder in the workspace is mounted **read-only**, so a command cannot rewrite the definitions that feed later sessions;
+- a `.venastine/` folder in the workspace is **hidden**, covered by an empty read-only folder, so a command can neither read nor rewrite the definitions that feed later sessions;
 - the limits are 120 seconds, 2048 MB of memory, one CPU core and 200 processes, with no network unless the command is `SANDBOXED_NET`;
 - output comes back cut at 50,000 characters.
 
 The image is `docker.io/library/python:3.13-slim`. Change it with `sandbox_docker_image` in `config.yaml` or the `AGENT_SANDBOX_IMAGE` variable, and the limits with the `sandbox_*` keys.
+
+### Hardening the container
+
+Five more settings tighten what a command can do inside the container. Each ships **off** because it was measured to break something ordinary, and the [`hardened` preset](Presets) turns all five on:
+
+| Setting | On, it means | What breaks |
+|---|---|---|
+| `sandbox_run_as_user` | Commands run as you, not root (Podman keeps your user id) | Changing a file an earlier root command made; writing the home folder or the image's site-packages |
+| `sandbox_drop_capabilities` | Root in the container has no capabilities | `chown`; on a Linux host, changing your files in the workspace as root |
+| `sandbox_read_only_root` | The container's own files are read-only; `/tmp` stays writable | `pip install` into the image. A virtual environment in the workspace or `/tmp` works |
+| `sandbox_max_disk_growth_mb` | A command is stopped once it has used this much disk (`hardened`: 4,096) | A large download or install, part way |
+| `sandbox_max_file_mb` | No file a command writes may grow past this (`hardened`: 1,024) | The same, for one large file |
+
+Two more ship **on** and stay on in every preset: `sandbox_no_new_privileges` (a setuid program cannot raise what runs it) and `sandbox_drop_mknod_setfcap` (no device nodes or file capabilities left in your workspace), with `sandbox_min_free_disk_mb: 1024`, which stops a command that is taking the last of a disk. When a command fails the way one of the five above makes commands fail, its result ends with a line naming the setting and how to turn it off.
 
 **The workspace may not be the harness itself.** A workspace that is, or sits inside, the harness's install folder or `~/.config/venastine/` is refused at startup, because a sandboxed command would then have unattended write access to the code about to run next.
 

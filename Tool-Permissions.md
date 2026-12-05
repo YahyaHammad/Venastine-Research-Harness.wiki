@@ -22,6 +22,8 @@ In the TUI, `/config` sets either table and asks you to confirm first, naming wh
 
 Or edit the two tables in `config.yaml` by hand. [Installation](Installation#check-your-install) says where that file is. Either way the change applies **at the next launch**: the harness reads these settings once, at startup, so nothing running in a session can change them. `/config` offers to relaunch for you.
 
+**To change many at once, use a preset.** `--preset permissive` turns on `read`, `view_image`, `write`, `edit`, `shell` and the four shell-session tools; `--preset hardened` leaves them off and makes `write` and `edit` ask once you turn them on; `--preset default` puts the shipped tables back. A preset writes into the same two tables, so `/config` shows what it set. See [Presets](Presets).
+
 Turning an approval **on** adds a prompt and is always safe. Turning one **off** removes a prompt you would otherwise see, so think about what the tool can do first; the sections below say.
 
 ## What "asks you" means

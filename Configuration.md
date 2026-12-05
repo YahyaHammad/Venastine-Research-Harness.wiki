@@ -19,7 +19,7 @@ Choices you make with `/model`, `/critic`, `/embedder`, `/submodel`, `/window` a
 
 **`config.yaml` holds everything that decides what the model may do without asking you.** It has exactly one location and no project copy, so nothing a cloned repository carries can reach it. Tool permissions, approvals, the shell approval mode, the sandbox, the WSL and SSH backends, the critic, the embedder and the ensemble all live here.
 
-**`settings.json` holds preferences**, and it has a project tier, which a repository can bring with it. Inside `settings.json`, **the project's copy beats yours**, key by key, and nested objects merge. That is why five well-formed keys are refused there by name, with a reason: `shell_approval_mode`, `ensemble_models`, `critic_model`, `embedder_model` and `research.granted_tools`. Set the first four in `config.yaml` (or use `/critic` and `/embedder`); grants exist only as per-run flags.
+**`settings.json` holds preferences**, and it has a project tier, which a repository can bring with it. Inside `settings.json`, **the project's copy beats yours**, key by key, and nested objects merge. That is why six well-formed keys are refused there by name, with a reason: `shell_approval_mode`, `ensemble_models`, `critic_model`, `embedder_model`, `research.granted_tools` and `preset`. Set the first four in `config.yaml` (or use `/critic` and `/embedder`); grants exist only as per-run flags, and a preset is picked with `--preset` or `/config preset`.
 
 **An unknown key in `settings.json` stops the harness at startup**, naming the file and the key, so a typo never reads as a setting. `/init --config` writes a project `settings.json` with every key that has a shipped default, at that default, so you can edit it rather than type it out.
 
@@ -38,6 +38,10 @@ Choices you make with `/model`, `/critic`, `/embedder`, `/submodel`, `/window` a
 | `research.subagent_review` | `false` | Runs the review after every research run |
 | `research.unattended` | `false` | Research runs ask nothing, as if launched with `--unattended`. An explicit `--attended` outranks it |
 
+## Presets
+
+Three fixed sets of the security and tool settings -- `default` (what ships), `hardened` and `permissive` -- are picked with `--preset NAME` at launch or `/config preset NAME` in the TUI. Either **writes** the preset's values into `config.yaml` beside a `preset:` line, so the file always says what runs and later launches keep it. Edit one of those settings afterwards and the config is `custom`, starting from that preset. [Presets](Presets) has what each one sets and what hardened breaks.
+
 ## Which value wins
 
 For the provider and model: a launch flag, then `settings.json`, then `config.yaml`'s `model_name` (or `AGENT_MODEL`). A choice made with `/model` in the TUI comes back at the next launch and wins over `settings.json` until you change the value there.
@@ -53,6 +57,7 @@ In the TUI, `/config` browses and sets the harness's own settings:
 | `/config ` (with the space) | Lists every setting, the values each takes and the value in the file. Completing a key offers its values |
 | `/config <key>` | Explains one, including anything that outranks it, such as an environment variable or a `settings.json` key |
 | `/config <key> <value>` | Sets it. Values are parsed as YAML, so `/config tool_permissions.read true` works |
+| `/config preset <name>` | Applies `hardened`, `permissive` or `default` at the next launch: lists every setting it is about to change, asks, then writes them all. See [Presets](Presets) |
 | `/config` alone | Lists the changes waiting for a relaunch, oldest first |
 
 A change is checked against the whole file before it is written, keeps every comment in `config.yaml`, and offers to relaunch, because the file is read once, at startup. A key marked AUTHORITY, one that changes what may run without asking, asks you to confirm first, naming what it permits. A list, or a whole table, is shown but must be edited in the file.
