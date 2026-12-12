@@ -19,7 +19,7 @@ Launch it from your project folder, as [Getting Started](Getting-Started#run-it-
 | `--trust-project` | Trust the project without asking, printing what it trusts |
 | `--preset <name>` | Write a [preset](Presets) into `config.yaml` and run on it; later launches keep it |
 
-The flags for one-off jobs are refused with `--tui`, and the error names the slash command to use inside instead: a research query or `--mode research` (`/research`), `--resume` (`/research --resume`), `--research-settings`, `--compare-runs`, `--sweep-constants`, `--model-table` and `--study` (`/research --settings`, `--compare`, `--sweep`, `--models` and `--study`), `--memories`, `--forget`, `--summary`, `--secrets`, and `--init` with its options (`/init`).
+The flags for one-off jobs are refused with `--tui`, and the error names the slash command to use inside instead: a research query or `--mode research` (`/research`), `--resume` (`/research --resume`), `--research-settings`, `--compare-runs`, `--sweep-constants`, `--model-table` and `--study` (`/research --settings`, `--compare`, `--sweep`, `--models` and `--study`), `--memories`, `--forget`, `--summary`, `--secrets`, `--ssh` (`/ssh`), and `--init` with its options (`/init`).
 
 ## Typing
 
@@ -110,6 +110,6 @@ The remembered choices live in files of their own in `~/.config/venastine/`, nev
 
 ## Commands the CLI does not have
 
-The CLI has most commands. These are the TUI's alone: `/connect`, `/disconnect`, `/providers`, `/config`, `/copy`, `/critic`, `/embedder`, `/research`, `/init`, `/kill`, `/secrets`, `/theme`, `/thinking`, `/trigger`, `/window` and `/mentions`. The CLI's `/help` lists each one and where to find it instead, such as a launch flag. The CLI has one the TUI lacks, `/call`, which lists the conversation's tool calls and shows one in full, its answer to ctrl+clicking a tool line.
+The CLI has most commands. These are the TUI's alone: `/connect`, `/disconnect`, `/providers`, `/config`, `/copy`, `/critic`, `/embedder`, `/research`, `/init`, `/kill`, `/secrets`, `/ssh`, `/theme`, `/thinking`, `/trigger`, `/window` and `/mentions`. The CLI's `/help` lists each one and where to find it instead, such as a launch flag. The CLI has one the TUI lacks, `/call`, which lists the conversation's tool calls and shows one in full, its answer to ctrl+clicking a tool line.
 
-*Checked against release 0.3.43 (commit `e84dfca`). The README's [The TUI](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#the-tui) section is the reference.*
+*Checked against the `ssh-targets` branch (batch 344), not yet a release: restamp against the release that ships `/ssh` before pushing. The README's [The TUI](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#the-tui) section is the reference.*

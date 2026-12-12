@@ -84,6 +84,10 @@ Yes. Once the model has finished its reply and is waiting on a background sessio
 
 Under the shipped `tiered` mode, only a read-only command whose arguments all stay inside the workspace runs without asking. An argument that looks like a path outside it, a quoted or escaped argument, or a program not on the `inert_commands` list each makes it ask. [Shell and Sandbox](Shell-and-Sandbox#what-a-command-is-classified-as) explains why the check is that strict.
 
+### Does the SSH backend use my `~/.ssh/config`? Where do a key passphrase and a password go?
+
+It does not read `~/.ssh/config` when a command runs: the backend runs `ssh -F none`. `/ssh`'s **Import from ~/.ssh/config** copies an alias's host, user, port and key file into a target once, for you to check. With no key file set, ssh offers its default keys (`~/.ssh/id_ed25519`, `id_rsa` and the rest) and whatever your `ssh-agent` holds. A key passphrase, a login password and a sudo password each have a masked field in the target's form, and are kept encrypted under a master passphrase. [Setting up an SSH target](Shell-and-Sandbox#setting-up-an-ssh-target) walks through it.
+
 ## Projects, agents and skills
 
 ### My project's agents, skills or `AGENTS.md` are being ignored
@@ -155,4 +159,4 @@ You scrolled up, so it stays where you put it. Its bottom border counts the new 
 - **A bug, a missing feature, or a doc that is wrong:** [open an issue](https://github.com/YahyaHammad/Venastine-Research-Harness/issues/new/choose).
 - **A security vulnerability:** never in a public issue. Report it privately, as [SECURITY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/SECURITY.md) describes.
 
-*Checked against release 0.3.43 (commit `e84dfca`). Where this page and the README disagree, the README is the reference.*
+*Checked against the `ssh-targets` branch (batch 344), not yet a release: restamp against the release that ships `/ssh` before pushing. Where this page and the README disagree, the README is the reference.*

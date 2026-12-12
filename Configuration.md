@@ -13,7 +13,7 @@ The harness reads its settings from a few files, each with one job, plus a handf
 | `mcp.json` | MCP servers | `~/.config/venastine/mcp.json`, and a project's `.venastine/mcp.json`. See [MCP Servers](MCP-Servers) |
 | `AGENTS.md` | What the model is told about the project | The project's root, once trusted |
 
-Choices you make with `/model`, `/critic`, `/embedder`, `/submodel`, `/window` and `/theme`, the projects you trusted, and the secrets `/secrets` stores, each live in a file of their own in `~/.config/venastine/`. [PRIVACY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/PRIVACY.md) lists every one.
+Choices you make with `/model`, `/critic`, `/embedder`, `/submodel`, `/window` and `/theme`, the projects you trusted, your SSH targets, and the secrets `/ssh` and `/secrets` store, each live in a file of their own in `~/.config/venastine/`. [PRIVACY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/PRIVACY.md) lists every one.
 
 ## Why there are two settings files
 
@@ -84,4 +84,4 @@ Editing `config.yaml` by hand works too, and also takes effect at the next launc
 
 `workspace_dir` in `config.yaml` moves the workspace without making it the project; add `workspace_is_project: true` beside it for that. It ships as `.`, the folder you launch from; `./workspace` keeps the agent to a subfolder of it. Your home folder, a folder that contains it or `~/.config/venastine`, and a drive root are refused as a workspace.
 
-*Checked against release 0.3.43 (commit `e84dfca`). The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*
+*Checked against the `ssh-targets` branch (batch 344), not yet a release: restamp against the release that ships `/ssh` before pushing. The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*

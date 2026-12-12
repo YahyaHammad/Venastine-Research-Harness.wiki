@@ -139,12 +139,42 @@ In the TUI, the sidebar lists the running sessions, then the five that finished 
 Two more places a command can run both ship **off**. Each is named on the startup banner and the TUI's badge while it is on.
 
 - **WSL** (`allow_wsl_backend: true`, optionally `wsl_distro`): the model can ask for a command to run in a WSL distribution instead of the container, for work that needs your machine or a Linux toolchain the image lacks. **WSL is not a sandbox.** It sees your own files, always has the network, has no memory or process limits, and can start Windows programs. So only a read-only command inside the workspace runs there without asking, and a command naming a protected path is refused outright.
-- **SSH** (`allow_ssh_backend: true`, with `ssh_host`, `ssh_user`, `ssh_remote_workspace` and a pinned `ssh_host_key`): the model can run commands on that one machine. **Nothing runs there without asking, not even a read-only command**, because the workspace check would be answering about the wrong filesystem. It authenticates with a key or a running `ssh-agent`, and a host key that changes is refused.
+- **SSH** (`allow_ssh_backend: true`, and a target saved with `/ssh`): the model can run commands on the machine your active target names. **Nothing runs there without asking, not even a read-only command**, because the workspace check would be answering about the wrong filesystem. A host key that changes is refused. [Setting up an SSH target](#setting-up-an-ssh-target) below walks through it.
 
-### Credentials and root
+## Setting up an SSH target
 
-`/secrets` in the TUI, or `--secrets` in the CLI, stores the values those backends need (an SSH key passphrase, a login, a sudo password) in `~/.config/venastine/secrets.json`, encrypted under a master passphrase you type once a session. Values are only ever entered at a masked prompt, never on a command line. A stored value never reaches the model: it is stripped from tool output whatever your redaction setting.
+An SSH target is one machine the model may reach: its address, the account, the folder commands start in, the server's host key, and any passwords it needs. You can save several and switch between them. The model only ever reaches the active one, and never picks a machine itself.
 
-On WSL and SSH only, a command can run as root. The harness supplies the stored sudo password on the command's input and nowhere else, and **asks you every time**, in every approval mode except `never`. With no stored password for that machine, the command is refused, and the refusal names the entry to create.
+1. **Turn the backend on.** Set `allow_ssh_backend: true` in `config.yaml`, or in `/config`. It is part of the frozen security posture, so it applies from the next launch. No preset turns it on.
+2. **Open `/ssh`** and choose **+ New target**. Outside the TUI, `venastine --ssh add` asks the same questions one at a time.
+3. **Fill in the address.** Press **Import from ~/.ssh/config** and pick an alias to copy its `HostName`, `User`, `Port` and `IdentityFile` into the form for you to check, or type them:
+   - **Name**: what you will call it, such as `build-box`.
+   - **Host**, **User** and **Port** (22 unless your server uses another).
+   - **Key file**: the private key to log in with. Leave it empty to offer ssh's default keys (`~/.ssh/id_ed25519`, `id_rsa` and the rest) and whatever your `ssh-agent` holds.
+   - **Remote folder**: the absolute path on the server where every command starts. It is required.
+4. **Pin the host key.** **Fetch host key** asks the server for its keys and shows each one's SHA256 fingerprint, with the command that prints the same fingerprint on the server so you can compare. Pick one. **Copy from ~/.ssh/known_hosts** takes the key you already trust for that host, and you can also paste a line from `ssh-keyscan`. Nothing is pinned until you save, and a command bound for a target with no pinned key is refused.
+5. **Add the passwords it needs, if any**, from the table below. Each field is masked.
+6. **Save and use.** The target becomes the active one. `/ssh use NAME` (or `venastine --ssh use NAME`) switches later, and `venastine --ssh-target NAME` sends one launch to another target without changing which one is remembered.
 
-*Checked against release 0.3.43 (commit `e84dfca`). The README's [shell section](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#shell-is-classified-not-just-approved) is the reference.*
+When the model asks for `backend: "ssh"`, you are asked every time, and the question names the target and its address. `venastine --ssh list` shows your targets and what each holds, never a value; `venastine --ssh edit NAME` and `--ssh delete NAME` do the rest outside the TUI.
+
+### Which secret goes where
+
+| You have | Put this in the target |
+|---|---|
+| A key with no passphrase, or one your `ssh-agent` already holds | Nothing: set the key file, or leave it empty for the default keys and the agent |
+| A key protected by a passphrase | The key file, and the passphrase in **Key passphrase** |
+| A server that asks for a password | **Login password** |
+| Commands that need root | **sudo password**, or tick **sudo uses the login password** when they are the same |
+
+**The secrets are encrypted.** They are kept in `~/.config/venastine/secrets.json`, sealed under a master passphrase you choose the first time you save one. `ssh_targets.json` beside it holds the rest of each target and no secret. When the secrets store is not yet open, the first command bound for a target with a stored secret asks for the master passphrase before it asks you to approve the command. A stored value never reaches the model: it is stripped from tool output whatever your redaction setting.
+
+**`~/.ssh/config` is not read when a command runs.** The backend runs `ssh -F none`, so an alias's key file, user and other options apply only once the import has copied them into the target. An alias that needs `ProxyJump` or `ProxyCommand` cannot be imported.
+
+**A refused password is not tried again.** When the server refuses a stored passphrase or password, the harness stops offering it for the rest of the run, so a model retrying cannot lock the account. Replace it in `/ssh` and the next command tries the new one. After `venastine --ssh edit NAME`, launch again.
+
+## Root on WSL and SSH
+
+On WSL and SSH only, a command can run as root. The harness supplies the stored sudo password on the command's input and nowhere else, and **asks you every time**, in every approval mode except `never`. With no stored password for that machine, the command is refused, and the refusal says where to store one: the target's sudo password in `/ssh`, or for WSL `/secrets set wsl.<distro>.sudo` in the TUI (`--secrets set` in the CLI). Values are only ever entered at a masked prompt, never on a command line, and `/secrets` also lists the names the store holds.
+
+*Checked against the `ssh-targets` branch (batch 344), not yet a release: restamp against the release that ships `/ssh` before pushing. The README's [shell section](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#shell-is-classified-not-just-approved) is the reference.*
