@@ -17,7 +17,7 @@ Choices you make with `/model`, `/critic`, `/embedder`, `/submodel`, `/window` a
 
 ## Why there are two settings files
 
-**`config.yaml` holds everything that decides what the model may do without asking you.** It has exactly one location and no project copy, so nothing a cloned repository carries can reach it. Tool permissions, approvals, the shell approval mode, the sandbox, the WSL and SSH backends, the critic, the embedder and the ensemble all live here.
+**`config.yaml` holds everything that decides what the model may do without asking you.** It has exactly one location and no project copy, so nothing a cloned repository carries can reach it. Tool permissions, approvals, the shell approval mode, the sandbox, commands on your own machine, the WSL and SSH backends, the critic, the embedder and the ensemble all live here.
 
 **`settings.json` holds preferences**, and it has a project tier, which a repository can bring with it. Inside `settings.json`, **the project's copy beats yours**, key by key, and nested objects merge. That is why six well-formed keys are refused there by name, with a reason: `shell_approval_mode`, `ensemble_models`, `critic_model`, `embedder_model`, `research.granted_tools` and `preset`. Set the first four in `config.yaml` (or use `/critic` and `/embedder`); grants exist only as per-run flags, and a preset is picked with `--preset` or `/config preset`.
 
@@ -41,6 +41,12 @@ Choices you make with `/model`, `/critic`, `/embedder`, `/submodel`, `/window` a
 ## Presets
 
 Three fixed sets of the security and tool settings -- `default` (what ships), `hardened` and `permissive` -- are picked with `--preset NAME` at launch or `/config preset NAME` in the TUI. Either **writes** the preset's values into `config.yaml` beside a `preset:` line, so the file always says what runs and later launches keep it. Edit one of those settings afterwards and the config is `custom`, starting from that preset. [Presets](Presets) has what each one sets and what hardened breaks.
+
+## Seeing what is in force: `/doctor`
+
+`/doctor` in either shell, or `venastine --doctor` before a launch, prints the settings this launch actually runs on and where each came from: the security posture and preset, the model, effort and context window (and whether the window is known or assumed), each provider's flags, the tool permissions and approvals now against as shipped, the tools hidden where nothing can ask, which sandbox runtimes and backends are available, the research services, and the state of the credential stores. It only reads: it makes no network call, asks nothing and prints no secret. `--doctor` also takes the launch flags it would preview, such as `--model`, `--effort` or `--ssh-target`, and is refused beside a flag that changes something, such as `--preset`.
+
+`venastine --venastine-doctor` is the launcher's own check: the installed version, the interpreter and the paths the install uses.
 
 ## Which value wins
 
@@ -72,16 +78,18 @@ Editing `config.yaml` by hand works too, and also takes effect at the next launc
 |---|---|---|
 | `AGENT_WORKSPACE` | `.`, the launch directory | The file tools' and sandbox's workspace. **Setting it also makes it the project**: trust, `.venastine/`, `output/` and project memories follow it |
 | `AGENT_PROVIDERS_FILE` | unset: the encrypted store | A plaintext `providers.json` to use instead of the encrypted store, which is how a deployment or a CI job hands the harness its keys |
+| `AGENT_SECRETS_FILE` | `~/.config/venastine/secrets.json` | The encrypted store for the SSH and WSL secrets that `/ssh` and `/secrets` save |
+| `AGENT_SSH_TARGETS_FILE` | `~/.config/venastine/ssh_targets.json` | The SSH backend's saved targets |
 | `AGENT_ENV_FILE` | found from the launch directory | Where the tool keys' `.env` is read from |
 | `AGENT_MODEL` | `claude-sonnet-5` | The built-in default model, below `settings.json` and `--model` |
 | `APP_DB_PATH` | `app.db` | The database of conversations, memories and runs |
 | `AGENT_OUTPUT_DIR` | `./output` | Where research runs write their folders |
 | `AGENT_SANDBOX_IMAGE` | `docker.io/library/python:3.13-slim` | The sandbox's container image |
-| `AGENT_SHELL` | detected | The host shell the `shell` tool uses |
+| `AGENT_SHELL` | detected: bash, or PowerShell on Windows | The shell a command on your own machine runs in |
 | `AGENT_LOG_LEVEL`, `AGENT_LOG_FILE` | `INFO`, `logs/app.log` | How much is logged, and where |
 | `VENASTINE_REDACT_OFF` | unset | Turns off redaction of key-shaped strings in tool output for one run. It can only weaken redaction, never strengthen it past `config.yaml` |
 | `VENASTINE_MCP_ACK_FULL` | unset | `1` shows a server's raw `mcp.json` entry in its first-use prompt |
 
 `workspace_dir` in `config.yaml` moves the workspace without making it the project; add `workspace_is_project: true` beside it for that. It ships as `.`, the folder you launch from; `./workspace` keeps the agent to a subfolder of it. Your home folder, a folder that contains it or `~/.config/venastine`, and a drive root are refused as a workspace.
 
-*Checked against the `ssh-targets` branch (batch 344), not yet a release: restamp against the release that ships `/ssh` before pushing. The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*
+*Checked against release 0.3.50 (commit `8ad5480`). The README's [Configuration reference](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#configuration-reference) is the reference.*

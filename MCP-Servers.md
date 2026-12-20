@@ -70,4 +70,4 @@ A grant covers that one run and is never saved. One budget of 150 granted calls 
 - **Arguments:** a call is refused when its arguments carry something shaped like a credential, a blocked URL, or a cloud metadata service or link-local address, in a URL or as a bare host. Addresses on your own machine and network stay allowed, since an MCP server there is often the point.
 - **Output:** anything key-shaped in a server's result is redacted before it reaches the model, however deeply it is nested in the server's JSON. The names of an object's keys are not rewritten, since a tool or server declared them, so a credential a server sent back *as* a key would get through.
 
-*Checked against release 0.3.43 (commit `e84dfca`). The README's [MCP servers](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#mcp-servers) section is the reference.*
+*Checked against release 0.3.50 (commit `8ad5480`). The README's [MCP servers](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#mcp-servers) section is the reference.*

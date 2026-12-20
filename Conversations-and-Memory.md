@@ -63,4 +63,4 @@ A memory is deleted by its id, never by matching text, so one command can never 
 
 The [privacy page](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/PRIVACY.md) lists everything the harness stores and how to delete each part.
 
-*Checked against release 0.3.43 (commit `e84dfca`). The README's [Long conversations condense themselves](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#long-conversations-condense-themselves) and [Durable memory](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#durable-memory) sections are the reference.*
+*Checked against release 0.3.50 (commit `8ad5480`). The README's [Long conversations condense themselves](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#long-conversations-condense-themselves) and [Durable memory](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#durable-memory) sections are the reference.*

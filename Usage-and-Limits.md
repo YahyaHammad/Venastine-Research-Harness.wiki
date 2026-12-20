@@ -85,4 +85,4 @@ Each ceiling is in decimal megabytes and covers both directions. Each meter is t
 
 [Models and Providers](Models-and-Providers#when-a-provider-is-slow-or-fails) explains the timeout and the retries.
 
-*Checked against release 0.3.43 (commit `e84dfca`). The README's [Budgets and stop conditions](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#budgets-and-stop-conditions) section is the reference.*
+*Checked against release 0.3.50 (commit `8ad5480`). The README's [Budgets and stop conditions](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#budgets-and-stop-conditions) section is the reference.*

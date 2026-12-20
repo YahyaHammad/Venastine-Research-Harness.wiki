@@ -20,6 +20,10 @@ An unknown key in `settings.json` stops the harness on purpose, naming the file 
 
 Six well-formed keys are refused by name, with a reason, because a project's `settings.json` outranks yours and a cloned repository must not be able to set them: `shell_approval_mode`, `ensemble_models`, `critic_model`, `embedder_model`, `research.granted_tools` and `preset`. Set the first four in `config.yaml` (or with `/critic` and `/embedder`). Grants exist only as per-run flags, and a preset is picked with `--preset` or `/config preset`.
 
+### How do I see which settings this launch is really using?
+
+Run `/doctor` in either shell, or `venastine --doctor` before launching. It prints the security posture and preset, the model, effort and context window, the tools and their approvals against what ships, the sandbox runtimes and backends it can find, and the credential stores' state, each with where it came from. It only reads: no network call, no question, no secret. See [Configuration](Configuration#seeing-what-is-in-force-doctor).
+
 ### Every model call fails
 
 No provider key is set up yet, and both shells say so at launch. In the TUI, run `/connect`, or `/providers` to add an entry; both save to the encrypted provider store, which the CLI reads too. To use a plaintext file instead, name it with `AGENT_PROVIDERS_FILE`. See [Getting Started](Getting-Started#connect-a-model).
@@ -56,13 +60,15 @@ A model that cannot reason may refuse the effort level the harness sends. On an 
 
 - **Relaunch.** `config.yaml` is read once, at startup.
 - **`view_image`** is offered only when the provider's entry is marked `accepts_images`, and never in a research pass.
-- **`shell`** refuses any command that may run code until Docker or Podman is running, unless you enable the weaker fallback. See [Shell and Sandbox](Shell-and-Sandbox#turning-it-on).
+- **`shell`** runs nothing, read-only commands included, until Docker or Podman is running, unless you have allowed commands on your own machine. See [Shell and Sandbox](Shell-and-Sandbox#turning-it-on).
 - **An active agent** may leave the tool out of its `allowed_tools`. `/agent default` goes back to no agent.
-- **A piped CLI run** cannot ask you anything, so tools that need approval are hidden from it entirely.
+- **A piped CLI run**, or one whose input comes from a file or `NUL`, cannot ask you anything, so tools that need approval are hidden from it entirely.
 
 ### The file tools ask about every file in my project
 
 They run without asking only inside the *workspace*, which by default is the folder you launched from. If they ask about every file in your project, the workspace has been moved: `AGENT_WORKSPACE`, or `workspace_dir` in `config.yaml`, names another folder, such as a `./workspace` subfolder made for the agent. Everything outside the workspace asks. A path through a `.venastine` folder is always refused, and a `write` or `edit` under `.git` is refused unless `allow_git_writes` is on.
+
+Two things ask even inside the workspace: a path that a symlink leads out of it, and a `write` or `edit` to a file git runs at your next commit, such as a `.husky` hook or a pre-commit configuration. Each question says why. See [Tool Permissions](Tool-Permissions#file-tools).
 
 ### A `git commit` in the sandbox fails, or a tool cannot write `.git`
 
@@ -71,6 +77,18 @@ The project's `.git` is read-only to the agent, in the container and for the fil
 ### `fetch_url` refuses a page, naming `robots.txt`
 
 The site's `robots.txt` disallows that page for this harness or for every crawler, and `fetch_url` keeps to it. A site whose `robots.txt` answers with a server error, or not at all, is refused for a minute. `respect_robots_txt: false` in `config.yaml` turns the check off; the site's other terms still apply.
+
+### Why did `fetch_url` ask me about an address?
+
+The model composed that address: it did not appear in your messages, a search or arXiv result, a page the run fetched, or a file you supplied. A composed address can carry text from the conversation to the site in its query string, so it asks, and says so first. Say yes if the address is what you expect. Where nobody can answer, as in an unattended research run, such a fetch is refused, and the model is told to use addresses as a result or a page gave them. See [Tool Permissions](Tool-Permissions#web-and-research-tools).
+
+### Can the model run commands on my own machine, with my own tools?
+
+Yes, once you allow it: set `allow_host_backend: true` in `config.yaml` and relaunch, and the model can ask for `backend: "host"`. A host command runs as you, with your files and the network, and every one asks first unless you also turn on `auto_approve_host_commands`. On Linux and macOS its `PATH` is `/usr/bin:/bin` unless you turn on `allow_unisolated_host_commands`. See [Running commands on your machine](Shell-and-Sandbox#running-commands-on-your-machine).
+
+### After an update, shell commands that ran without Docker are refused
+
+Since 0.3.50, running on your own machine needs its own consent. `allow_insecure_sandbox_fallback: true` does nothing until `allow_host_backend` is on too, and `auto_approve_sandbox_fallback` is gone: the update dropped it, named it, and asked you to review the host settings. A read-only command no longer runs on your machine when there is no container either. Turn on `allow_host_backend`, or start Docker or Podman. See [Running commands on your machine](Shell-and-Sandbox#running-commands-on-your-machine).
 
 ### A shell command with a Windows path fails
 
@@ -82,7 +100,7 @@ Yes. Once the model has finished its reply and is waiting on a background sessio
 
 ### Why did this command ask me? It only reads
 
-Under the shipped `tiered` mode, only a read-only command whose arguments all stay inside the workspace runs without asking. An argument that looks like a path outside it, a quoted or escaped argument, or a program not on the `inert_commands` list each makes it ask. [Shell and Sandbox](Shell-and-Sandbox#what-a-command-is-classified-as) explains why the check is that strict.
+Under the shipped `tiered` mode, only a read-only command whose arguments all stay inside the workspace runs without asking. An argument that looks like a path outside it, a quoted or escaped argument, or a program not on the `inert_commands` list each makes it ask. A read outside the workspace still runs in the container, so `cat /etc/hosts` shows the container's file, not yours. [Shell and Sandbox](Shell-and-Sandbox#what-a-command-is-classified-as) explains why the check is that strict.
 
 ### Does the SSH backend use my `~/.ssh/config`? Where do a key passphrase and a password go?
 
@@ -159,4 +177,4 @@ You scrolled up, so it stays where you put it. Its bottom border counts the new 
 - **A bug, a missing feature, or a doc that is wrong:** [open an issue](https://github.com/YahyaHammad/Venastine-Research-Harness/issues/new/choose).
 - **A security vulnerability:** never in a public issue. Report it privately, as [SECURITY.md](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/docs/SECURITY.md) describes.
 
-*Checked against the `ssh-targets` branch (batch 344), not yet a release: restamp against the release that ships `/ssh` before pushing. Where this page and the README disagree, the README is the reference.*
+*Checked against release 0.3.50 (commit `8ad5480`). Where this page and the README disagree, the README is the reference.*

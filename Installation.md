@@ -87,7 +87,7 @@ npm install -g @yahyahammad/venastine
 
 Two things differ from a clone, both so that a command you run from anywhere behaves sensibly:
 
-- **Credentials** are in one encrypted store for your user, `~/.config/venastine/providers.db`, whatever directory you launch from. A `providers.json` in the launch folder or in `~/.config/venastine` is moved into it at the next launch (see [Models and Providers](Models-and-Providers#where-the-keys-live)).
+- **Credentials** are in one encrypted store for your user, `~/.config/venastine/providers.db`, whatever directory you launch from. A `providers.json` in `~/.config/venastine` is moved into it at the next launch. One in the launch folder is not, because the agent works there: the launch names it and says where to move it (see [Models and Providers](Models-and-Providers#where-the-keys-live)).
 - **Conversation state** (`app.db` and the log) lives in `~/.config/venastine/`, so threads and memories follow you between directories. Research reports still land in `./output` beside the work that produced them, and the file tools' workspace stays in the current directory, because it is a permission boundary.
 
 **Updating keeps your settings.** `npm update -g @yahyahammad/venastine` replaces the package directory, `config.yaml` with it, so the launcher merges your own values back in before the harness starts and prints what it kept. Settings you never touched pick up the new version's defaults. A value the new version no longer accepts is dropped and named, rather than costing you the rest. The one case it cannot help with is an edit made after your last session and never launched before you updated.
@@ -149,4 +149,4 @@ It prints the installed version, the commit, the interpreter and the paths the h
 
 Next: **[Getting Started](Getting-Started)**.
 
-*Checked against release 0.3.43 (commit `e84dfca`). The README's [Setup](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#setup) section is the reference.*
+*Checked against release 0.3.50 (commit `8ad5480`). The README's [Setup](https://github.com/YahyaHammad/Venastine-Research-Harness/blob/main/README.md#setup) section is the reference.*
